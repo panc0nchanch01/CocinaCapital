@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 class AppState {
-    var radioFiltro by mutableStateOf(2.0)
+    var radioFiltro by mutableStateOf(5.0)
     var personasFiltro by mutableIntStateOf(4)
-    var especialidadFiltro by mutableStateOf("Comida Italiana")
+    var especialidadFiltro by mutableStateOf("")
 }

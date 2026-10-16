@@ -24,7 +24,9 @@ import com.example.cocinacapital.ui.theme.*
 fun HomeScreen(
     usuario: UsuarioEntity?,
     onNavigateToFiltro: () -> Unit,
+    onNavigateToMisTickets: () -> Unit,
     onNavigateToCanjear: () -> Unit,
+    onNavigateToBeneficios: () -> Unit,
     onNavigateToPerfil: () -> Unit
 ) {
     Scaffold(
@@ -37,16 +39,39 @@ fun HomeScreen(
                     label = { Text("Buscar") }
                 )
                 NavigationBarItem(
+                    selected = false,
+                    onClick = onNavigateToMisTickets,
+                    icon = { Icon(Icons.Default.Wallet, contentDescription = "Mis Tickets") },
+                    label = { Text("Mis Tickets") }
+                )
+                NavigationBarItem(
                     selected = true,
                     onClick = onNavigateToCanjear,
-                    icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = "Canjear") },
+                    icon = {
+                        Surface(
+                            shape = CircleShape,
+                            color = AzulPrimario,
+                            modifier = Modifier.size(46.dp),
+                            shadowElevation = 4.dp
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.ConfirmationNumber, contentDescription = "Canjear", tint = BlancoPuro, modifier = Modifier.size(24.dp))
+                            }
+                        }
+                    },
                     label = { Text("Canjear") }
                 )
                 NavigationBarItem(
                     selected = false,
+                    onClick = onNavigateToBeneficios,
+                    icon = { Icon(Icons.Default.Star, contentDescription = "Beneficios") },
+                    label = { Text("Beneficios") }
+                )
+                NavigationBarItem(
+                    selected = false,
                     onClick = onNavigateToPerfil,
-                    icon = { Icon(Icons.Default.Person, contentDescription = "Perfil") },
-                    label = { Text("Perfil") }
+                    icon = { Icon(Icons.Default.Menu, contentDescription = "Más") },
+                    label = { Text("Más") }
                 )
             }
         }

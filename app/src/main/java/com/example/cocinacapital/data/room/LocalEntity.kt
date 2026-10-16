@@ -1,9 +1,13 @@
 package com.example.cocinacapital.data.room
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "locales")
+@Entity(
+    tableName = "locales",
+    indices = [Index(value = ["nombre"], unique = true)]
+)
 data class LocalEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val nombre: String,
