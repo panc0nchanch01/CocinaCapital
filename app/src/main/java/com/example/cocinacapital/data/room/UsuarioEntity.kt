@@ -8,6 +8,8 @@ data class UsuarioEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val nombre: String,
     val email: String,
+    val contrasena: String = "",
     val telefono: String = "+56 9 1234 5678",
-    val ticketsActivos: Int = 0
+    val ticketsActivos: Int = 0,
+    val sesionActiva: Boolean = false
 )

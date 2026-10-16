@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "tickets")
 data class TicketEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val usuarioId: Int = 0,
     val localNombre: String,
     val localDireccion: String,
     val codigoManual: String,

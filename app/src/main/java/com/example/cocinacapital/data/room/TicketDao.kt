@@ -10,8 +10,11 @@ interface TicketDao {
     @Query("SELECT * FROM tickets ORDER BY id DESC")
     suspend fun obtenerTodos(): List<TicketEntity>
 
-    @Query("SELECT * FROM tickets ORDER BY id DESC LIMIT 1")
-    suspend fun obtenerUltimoTicket(): TicketEntity?
+    @Query("SELECT * FROM tickets WHERE usuarioId = :usuarioId ORDER BY id DESC")
+    suspend fun obtenerTicketsPorUsuario(usuarioId: Int): List<TicketEntity>
+
+    @Query("SELECT * FROM tickets WHERE usuarioId = :usuarioId ORDER BY id DESC LIMIT 1")
+    suspend fun obtenerUltimoTicketPorUsuario(usuarioId: Int): TicketEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarTicket(ticket: TicketEntity)
