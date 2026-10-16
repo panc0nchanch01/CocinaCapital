@@ -21,20 +21,21 @@ import com.example.cocinacapital.ui.theme.*
 
 @Composable
 fun HomeScreen(
-    onNavigateToFiltro: () -> Unit
+    onNavigateToFiltro: () -> Unit,
+    onNavigateToCanjear: () -> Unit
 ) {
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = BlancoPuro) {
                 NavigationBarItem(
                     selected = true,
-                    onClick = { },
+                    onClick = onNavigateToFiltro,
                     icon = { Icon(Icons.Default.Search, contentDescription = "Buscar") },
                     label = { Text("Buscar") }
                 )
                 NavigationBarItem(
                     selected = false,
-                    onClick = onNavigateToFiltro,
+                    onClick = onNavigateToCanjear,
                     icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = "Canjear") },
                     label = { Text("Canjear") }
                 )
@@ -103,7 +104,7 @@ fun HomeScreen(
                         .size(110.dp)
                         .clip(CircleShape)
                         .background(AzulPrimario)
-                        .clickable { onNavigateToFiltro() },
+                        .clickable { onNavigateToCanjear() },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -10,6 +10,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.cocinacapital.data.AppState
 import com.example.cocinacapital.data.room.AppDatabase
 import com.example.cocinacapital.data.room.LocalEntity
+import com.example.cocinacapital.ui.views.CanjearScreen
 import com.example.cocinacapital.ui.views.FiltroScreen
 import com.example.cocinacapital.ui.views.HomeScreen
 import com.example.cocinacapital.ui.views.LocalesScreen
@@ -25,7 +26,6 @@ fun Navigation() {
 
     var listaLocales by remember { mutableStateOf<List<LocalEntity>>(emptyList()) }
 
-    // Cargar locales de Room en segundo plano
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             val existentes = db.localDao().obtenerTodos()
@@ -71,6 +71,12 @@ fun Navigation() {
         }
     }
 
+    fun volverAlHome() {
+        navController.navigate("home") {
+            popUpTo("home") { inclusive = true }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = "home",
@@ -79,14 +85,21 @@ fun Navigation() {
     ) {
         composable("home") {
             HomeScreen(
-                onNavigateToFiltro = { navController.navigate("filtro") }
+                onNavigateToFiltro = { navController.navigate("filtro") },
+                onNavigateToCanjear = { navController.navigate("canjear") }
+            )
+        }
+
+        composable("canjear") {
+            CanjearScreen(
+                onHomeClick = { volverAlHome() }
             )
         }
 
         composable("filtro") {
             FiltroScreen(
                 appState = appState,
-                onVolver = { navController.popBackStack() },
+                onHomeClick = { volverAlHome() },
                 onBuscarLocales = { navController.navigate("locales") }
             )
         }
@@ -99,7 +112,11 @@ fun Navigation() {
 
             LocalesScreen(
                 locales = filtrados,
-                onBack = { navController.popBackStack() }
+                onHomeClick = { volverAlHome() },
+                onComprarTicket = { localSeleccionado ->
+                    // Lógica para comprar el ticket
+                    navController.navigate("canjear")
+                }
             )
         }
     }

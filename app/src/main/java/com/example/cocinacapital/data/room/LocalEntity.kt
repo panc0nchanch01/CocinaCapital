@@ -13,5 +13,9 @@ data class LocalEntity(
     val valorConsumo: Int,
     val valorConTicket: Int,
     val calificacion: Double,
-    val resenas: Int
+    val resenas: Int,
+    val imagenUrl: String = "",
+    val ranking: String = "1°",
+    val horarioLimite: String = "Hasta 21:00 hrs",
+    val beneficioExtra: String = "Torta de regalo o postre de cortesía incluido"
 )

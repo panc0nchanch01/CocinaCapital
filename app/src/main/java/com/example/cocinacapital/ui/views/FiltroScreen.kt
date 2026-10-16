@@ -24,7 +24,7 @@ import com.example.cocinacapital.utils.Validaciones
 @Composable
 fun FiltroScreen(
     appState: AppState,
-    onVolver: () -> Unit,
+    onHomeClick: () -> Unit,
     onBuscarLocales: () -> Unit
 ) {
     var radioSeleccionado by remember { mutableStateOf(appState.radioFiltro) }
@@ -37,114 +37,135 @@ fun FiltroScreen(
     val radios = listOf(1.0 to "1 km", 2.0 to "2 km", 5.0 to "5 km", 10.0 to "10 km máx.")
     val especialidades = listOf("Comida Italiana", "Carnes & Parrilla", "Vegana & Saludable", "Mariscos & Pescados", "Comida Rápida")
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF6FAFC))
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-        ) {
-            IconButton(onClick = onVolver) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Volver", tint = AzulOscuro)
+    Scaffold(
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(BlancoPuro)
+                    .statusBarsPadding() // Baja la barra para que no la tape la hora ni la cámara
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = onHomeClick,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(CelesteChip)
+                ) {
+                    Icon(
+                        Icons.Default.Home,
+                        contentDescription = "Ir al Inicio",
+                        tint = AzulOscuro,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text("Filtros de Búsqueda", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
             }
-            Text("Filtros de Búsqueda", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
         }
-
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF6FAFC))
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("Radio de Búsqueda", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
-                Text("Locales cercanos a tu ubicación", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    radios.forEach { (dist, texto) ->
-                        val selected = radioSeleccionado == dist
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) AzulOscuro else CelesteChip)
-                                .clickable { radioSeleccionado = dist }
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Text(texto, color = if (selected) BlancoPuro else AzulOscuro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = BlancoPuro),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Radio de Búsqueda", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
+                    Text("Locales cercanos a tu ubicación", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        radios.forEach { (dist, texto) ->
+                            val selected = radioSeleccionado == dist
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) AzulOscuro else CelesteChip)
+                                    .clickable { radioSeleccionado = dist }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(texto, color = if (selected) BlancoPuro else AzulOscuro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            }
                         }
                     }
                 }
             }
-        }
 
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("Cantidad de Personas", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CelesteChip).padding(10.dp)
-                ) {
-                    IconButton(onClick = { if (personas > 1) personas-- }) {
-                        Icon(Icons.Default.Remove, contentDescription = null, tint = AzulOscuro)
-                    }
-                    Text("$personas personas", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
-                    IconButton(onClick = { personas++ }) {
-                        Icon(Icons.Default.Add, contentDescription = null, tint = AzulOscuro)
-                    }
-                }
-                if (!validacionPersonas.exitoso) {
-                    Text(validacionPersonas.mensajeError ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
-        }
-
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("Especialidad", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                especialidades.forEach { esp ->
-                    val selected = especialidadSeleccionada == esp
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) AzulOscuro else CelesteChip)
-                            .clickable { especialidadSeleccionada = esp }
-                            .padding(12.dp)
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = BlancoPuro),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Cantidad de Personas", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CelesteChip).padding(10.dp)
                     ) {
-                        Text(esp, color = if (selected) BlancoPuro else AzulOscuro, fontWeight = FontWeight.Medium)
+                        IconButton(onClick = { if (personas > 1) personas-- }) {
+                            Icon(Icons.Default.Remove, contentDescription = null, tint = AzulOscuro)
+                        }
+                        Text("$personas personas", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
+                        IconButton(onClick = { personas++ }) {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = AzulOscuro)
+                        }
+                    }
+                    if (!validacionPersonas.exitoso) {
+                        Text(validacionPersonas.mensajeError ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
-        }
 
-        Button(
-            onClick = {
-                if (validacionPersonas.exitoso && validacionEspecialidad.exitoso) {
-                    appState.radioFiltro = radioSeleccionado
-                    appState.personasFiltro = personas
-                    appState.especialidadFiltro = especialidadSeleccionada
-                    onBuscarLocales()
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = BlancoPuro),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Especialidad", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    especialidades.forEach { esp ->
+                        val selected = especialidadSeleccionada == esp
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) AzulOscuro else CelesteChip)
+                                .clickable { especialidadSeleccionada = esp }
+                                .padding(12.dp)
+                        ) {
+                            Text(esp, color = if (selected) BlancoPuro else AzulOscuro, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
-            },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Text("Ver Locales Disponibles", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Button(
+                onClick = {
+                    if (validacionPersonas.exitoso && validacionEspecialidad.exitoso) {
+                        appState.radioFiltro = radioSeleccionado
+                        appState.personasFiltro = personas
+                        appState.especialidadFiltro = especialidadSeleccionada
+                        onBuscarLocales()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("Ver Locales Disponibles", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
