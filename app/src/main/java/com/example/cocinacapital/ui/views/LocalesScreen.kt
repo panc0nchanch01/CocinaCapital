@@ -119,7 +119,6 @@ fun LocalesScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
-                            // Cabecera con Imagen de comida y Ranking
                             Box(modifier = Modifier.fillMaxWidth().height(160.dp)) {
                                 AsyncImage(
                                     model = local.imagenUrl.ifBlank { "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80" },
@@ -127,13 +126,11 @@ fun LocalesScreen(
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
                                 )
-                                // Filtro oscurecido para legibilidad
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(Color.Black.copy(alpha = 0.35f))
                                 )
-                                // Chip Ranking 1°
                                 Surface(
                                     color = AzulPrimario,
                                     shape = RoundedCornerShape(8.dp),
@@ -141,7 +138,6 @@ fun LocalesScreen(
                                 ) {
                                     Text(local.ranking, color = BlancoPuro, fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                 }
-                                // Chip Categoría
                                 Surface(
                                     color = Color.Black.copy(alpha = 0.5f),
                                     shape = RoundedCornerShape(8.dp),
@@ -149,7 +145,6 @@ fun LocalesScreen(
                                 ) {
                                     Text(local.especialidad, color = BlancoPuro, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                 }
-                                // Título sobre la foto
                                 Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                                     Text(local.nombre, color = BlancoPuro, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -159,7 +154,6 @@ fun LocalesScreen(
                                 }
                             }
 
-                            // Cuerpo de información
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -184,7 +178,6 @@ fun LocalesScreen(
 
                                 Spacer(modifier = Modifier.height(10.dp))
 
-                                // Beneficios incluidos
                                 Surface(
                                     color = Color(0xFFF0FDF4),
                                     shape = RoundedCornerShape(10.dp),
@@ -201,7 +194,6 @@ fun LocalesScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                // Precios y Ahorro
                                 Surface(
                                     color = Color(0xFFF8FAFC),
                                     shape = RoundedCornerShape(12.dp),
@@ -244,7 +236,6 @@ fun LocalesScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                // Botón principal de compra
                                 Button(
                                     onClick = { onComprarTicket(local) },
                                     modifier = Modifier.fillMaxWidth().height(48.dp),

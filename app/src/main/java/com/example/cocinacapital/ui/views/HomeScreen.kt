@@ -17,33 +17,36 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cocinacapital.data.room.UsuarioEntity
 import com.example.cocinacapital.ui.theme.*
 
 @Composable
 fun HomeScreen(
+    usuario: UsuarioEntity?,
     onNavigateToFiltro: () -> Unit,
-    onNavigateToCanjear: () -> Unit
+    onNavigateToCanjear: () -> Unit,
+    onNavigateToPerfil: () -> Unit
 ) {
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = BlancoPuro) {
                 NavigationBarItem(
-                    selected = true,
+                    selected = false,
                     onClick = onNavigateToFiltro,
                     icon = { Icon(Icons.Default.Search, contentDescription = "Buscar") },
                     label = { Text("Buscar") }
                 )
                 NavigationBarItem(
-                    selected = false,
+                    selected = true,
                     onClick = onNavigateToCanjear,
                     icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = "Canjear") },
                     label = { Text("Canjear") }
                 )
                 NavigationBarItem(
                     selected = false,
-                    onClick = { },
-                    icon = { Icon(Icons.Default.Star, contentDescription = "Beneficios") },
-                    label = { Text("Beneficios") }
+                    onClick = onNavigateToPerfil,
+                    icon = { Icon(Icons.Default.Person, contentDescription = "Perfil") },
+                    label = { Text("Perfil") }
                 )
             }
         }
@@ -52,19 +55,22 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(AzulFondo)
+                .statusBarsPadding()
                 .padding(innerPadding)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNavigateToPerfil() },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Bienvenida", color = Color.Gray, fontSize = 13.sp)
-                    Text("María P. 👋", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = AzulOscuro)
+                    Text("Bienvenido/a", color = Color.Gray, fontSize = 13.sp)
+                    Text("${usuario?.nombre ?: "Usuario Invitado"} 👋", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = AzulOscuro)
                 }
                 Surface(
                     shape = RoundedCornerShape(20.dp),

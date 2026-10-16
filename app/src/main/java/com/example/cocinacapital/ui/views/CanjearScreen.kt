@@ -19,10 +19,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cocinacapital.data.room.TicketEntity
 import com.example.cocinacapital.ui.theme.*
 
 @Composable
 fun CanjearScreen(
+    ticket: TicketEntity?,
     onHomeClick: () -> Unit
 ) {
     Scaffold(
@@ -31,7 +33,7 @@ fun CanjearScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(AzulPrimario)
-                    .statusBarsPadding() // Baja la barra para que no la tape la hora ni la cámara
+                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(
@@ -67,7 +69,7 @@ fun CanjearScreen(
                     }
 
                     Surface(
-                        color = Color(0xFF14532D),
+                        color = if (ticket != null) Color(0xFF14532D) else Color.Gray,
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Row(
@@ -78,10 +80,10 @@ fun CanjearScreen(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF22C55E))
+                                    .background(if (ticket != null) Color(0xFF22C55E) else Color.LightGray)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Activo", color = Color(0xFF86EFAC), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(if (ticket != null) "Activo" else "Sin Ticket", color = BlancoPuro, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -95,7 +97,7 @@ fun CanjearScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            "Trattoria & Pizzeria IL Gran Capo",
+                            ticket?.localNombre ?: "No tienes tickets comprados aún",
                             color = BlancoPuro,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
@@ -104,25 +106,27 @@ fun CanjearScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Av. Valparaíso 432, Viña del Mar", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                            Text(ticket?.localDireccion ?: "Busca un local y presiona en Comprar Ticket", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                color = Color(0xFFFEF08A),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                        if (ticket != null) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(
+                                    color = Color(0xFFFEF08A),
+                                    shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color(0xFF854D0E), modifier = Modifier.size(12.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("44:59", color = Color(0xFF854D0E), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color(0xFF854D0E), modifier = Modifier.size(12.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(ticket.tiempoRestante, color = Color(0xFF854D0E), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                    }
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("tiempo restante para canjear", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("tiempo restante para canjear", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
                         }
                     }
                 }
@@ -138,104 +142,112 @@ fun CanjearScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+            if (ticket == null) {
+                Spacer(modifier = Modifier.height(40.dp))
+                Icon(Icons.Default.ConfirmationNumber, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(70.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("No hay vouchers activos", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AzulOscuro)
+                Text("Filtra un restaurante y adquiere tu primer ticket de canje.", color = Color.Gray, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+            } else {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = BlancoPuro),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        "Muestra este código al local",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = AzulOscuro
-                    )
-                    Text(
-                        "El cajero escaneará el QR para aplicar el prepago",
-                        color = Color.Gray,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
-                    )
-
-                    Surface(
-                        modifier = Modifier
-                            .size(230.dp)
-                            .border(2.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
-                            .padding(12.dp),
-                        color = BlancoPuro
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.QrCode2,
-                                contentDescription = "Código QR",
-                                tint = AzulOscuro,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            Surface(
-                                shape = CircleShape,
-                                color = BlancoPuro,
-                                shadowElevation = 2.dp,
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.Restaurant,
-                                        contentDescription = null,
-                                        tint = AzulOscuro,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                        Text(
+                            "Muestra este código al local",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = AzulOscuro
+                        )
+                        Text(
+                            "El cajero escaneará el QR para aplicar el prepago",
+                            color = Color.Gray,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+                        )
+
+                        Surface(
+                            modifier = Modifier
+                                .size(230.dp)
+                                .border(2.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+                                .padding(12.dp),
+                            color = BlancoPuro
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Default.QrCode2,
+                                    contentDescription = "Código QR",
+                                    tint = AzulOscuro,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = BlancoPuro,
+                                    shadowElevation = 2.dp,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Default.Restaurant,
+                                            contentDescription = null,
+                                            tint = AzulOscuro,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                        Spacer(modifier = Modifier.height(18.dp))
 
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                        color = Color(0xFFF8FAFC)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                            color = Color(0xFFF8FAFC)
                         ) {
-                            Text("CÓDIGO MANUAL", fontSize = 10.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
-                            Text("CC-9824-V", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = AzulOscuro, letterSpacing = 2.sp)
+                            Column(
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("CÓDIGO MANUAL", fontSize = 10.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+                                Text(ticket.codigoManual, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = AzulOscuro, letterSpacing = 2.sp)
+                            }
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Detalle del Canje", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AzulOscuro)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Consumo en local:", fontSize = 13.sp, color = Color.Gray)
-                        Text("$35.700", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = AzulOscuro)
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Monto prepagado (Ticket):", fontSize = 13.sp, color = Color.Gray)
-                        Text("$11.900", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = AzulPrimario)
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = BlancoPuro),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Detalle del Canje", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AzulOscuro)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Consumo en local:", fontSize = 13.sp, color = Color.Gray)
+                            Text("$${ticket.montoConsumo}", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = AzulOscuro)
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Monto prepagado (Ticket):", fontSize = 13.sp, color = Color.Gray)
+                            Text("$${ticket.montoTicket}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = AzulPrimario)
+                        }
                     }
                 }
             }

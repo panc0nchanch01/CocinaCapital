@@ -8,13 +8,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.cocinacapital.data.AppState
-import com.example.cocinacapital.data.room.AppDatabase
-import com.example.cocinacapital.data.room.LocalEntity
-import com.example.cocinacapital.ui.views.CanjearScreen
-import com.example.cocinacapital.ui.views.FiltroScreen
-import com.example.cocinacapital.ui.views.HomeScreen
-import com.example.cocinacapital.ui.views.LocalesScreen
+import com.example.cocinacapital.data.room.*
+import com.example.cocinacapital.ui.views.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -23,8 +20,11 @@ fun Navigation() {
     val appState = remember { AppState() }
     val context = LocalContext.current
     val db = remember { AppDatabase.getInstance(context) }
+    val scope = rememberCoroutineScope()
 
     var listaLocales by remember { mutableStateOf<List<LocalEntity>>(emptyList()) }
+    var usuarioActual by remember { mutableStateOf<UsuarioEntity?>(null) }
+    var listaTickets by remember { mutableStateOf<List<TicketEntity>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -34,13 +34,17 @@ fun Navigation() {
                     listOf(
                         LocalEntity(
                             nombre = "Trattoria & Pizzeria IL Gran Capo",
-                            especialidad = "Comida Italiana",
+                            especialidad = "Pizza y Pastas",
                             direccion = "Av. Valparaíso 432, Viña del Mar",
                             distanciaKm = 1.8,
                             valorConsumo = 35700,
                             valorConTicket = 11900,
                             calificacion = 4.7,
-                            resenas = 1241
+                            resenas = 1241,
+                            imagenUrl = "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80",
+                            ranking = "1°",
+                            horarioLimite = "Hasta 21:00 hrs",
+                            beneficioExtra = "Torta de regalo para 10 personas incluida"
                         ),
                         LocalEntity(
                             nombre = "Roberta: Osteria Moderna",
@@ -50,7 +54,11 @@ fun Navigation() {
                             valorConsumo = 28900,
                             valorConTicket = 14500,
                             calificacion = 4.4,
-                            resenas = 708
+                            resenas = 708,
+                            imagenUrl = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80",
+                            ranking = "2°",
+                            horarioLimite = "Hasta 22:30 hrs",
+                            beneficioExtra = "Copa de espumante de bienvenida para la mesa"
                         ),
                         LocalEntity(
                             nombre = "Burger & Grill Viña",
@@ -60,7 +68,11 @@ fun Navigation() {
                             valorConsumo = 22000,
                             valorConTicket = 10500,
                             calificacion = 4.6,
-                            resenas = 530
+                            resenas = 530,
+                            imagenUrl = "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80",
+                            ranking = "3°",
+                            horarioLimite = "Hasta 23:00 hrs",
+                            beneficioExtra = "Papas rústicas con queso cheddar adicionales"
                         )
                     )
                 )
@@ -68,6 +80,9 @@ fun Navigation() {
             } else {
                 listaLocales = existentes
             }
+
+            usuarioActual = db.usuarioDao().obtenerUsuario()
+            listaTickets = db.ticketDao().obtenerTodos()
         }
     }
 
@@ -85,13 +100,16 @@ fun Navigation() {
     ) {
         composable("home") {
             HomeScreen(
+                usuario = usuarioActual,
                 onNavigateToFiltro = { navController.navigate("filtro") },
-                onNavigateToCanjear = { navController.navigate("canjear") }
+                onNavigateToCanjear = { navController.navigate("canjear") },
+                onNavigateToPerfil = { navController.navigate("perfil") }
             )
         }
 
         composable("canjear") {
             CanjearScreen(
+                ticket = listaTickets.firstOrNull(),
                 onHomeClick = { volverAlHome() }
             )
         }
@@ -114,9 +132,58 @@ fun Navigation() {
                 locales = filtrados,
                 onHomeClick = { volverAlHome() },
                 onComprarTicket = { localSeleccionado ->
-                    // Lógica para comprar el ticket
+                    val codigoGenerado = "CC-${(1000..9999).random()}-V"
+                    val nuevoTicket = TicketEntity(
+                        localNombre = localSeleccionado.nombre,
+                        localDireccion = localSeleccionado.direccion,
+                        codigoManual = codigoGenerado,
+                        montoConsumo = localSeleccionado.valorConsumo,
+                        montoTicket = localSeleccionado.valorConTicket
+                    )
+
+                    scope.launch(Dispatchers.IO) {
+                        db.ticketDao().insertarTicket(nuevoTicket)
+                        listaTickets = db.ticketDao().obtenerTodos()
+
+                        usuarioActual?.let { u ->
+                            val actualizado = u.copy(ticketsActivos = listaTickets.size)
+                            db.usuarioDao().actualizarUsuario(actualizado)
+                            usuarioActual = actualizado
+                        }
+                    }
                     navController.navigate("canjear")
                 }
+            )
+        }
+
+        composable("perfil") {
+            PerfilScreen(
+                usuarioActual = usuarioActual,
+                totalTickets = listaTickets.size,
+                onGuardarUsuario = { nuevoNombre, nuevoEmail, nuevoTelefono ->
+                    scope.launch(Dispatchers.IO) {
+                        val usuarioAGuardar = UsuarioEntity(
+                            id = usuarioActual?.id ?: 0,
+                            nombre = nuevoNombre,
+                            email = nuevoEmail,
+                            telefono = nuevoTelefono,
+                            ticketsActivos = listaTickets.size
+                        )
+                        db.usuarioDao().insertarUsuario(usuarioAGuardar)
+                        usuarioActual = usuarioAGuardar
+                    }
+                },
+                onCerrarSesion = {
+                    scope.launch(Dispatchers.IO) {
+                        db.clearAllTables()
+                        listaLocales = emptyList()
+                        usuarioActual = null
+                        listaTickets = emptyList()
+                    }
+                    volverAlHome()
+                },
+                onIrACanjear = { navController.navigate("canjear") },
+                onHomeClick = { volverAlHome() }
             )
         }
     }
