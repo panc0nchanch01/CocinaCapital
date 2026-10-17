@@ -1,8 +1,11 @@
 package com.example.cocinacapital.navigation
 
 import android.util.Log
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -104,7 +107,6 @@ fun Navigation() {
                 Log.e("Navigation", "Error al comprar ticket: ${e.message}")
             }
         }
-        navController.navigate("canjear")
     }
 
     LaunchedEffect(Unit) {
@@ -258,8 +260,10 @@ fun Navigation() {
         NavHost(
             navController = navController,
             startDestination = "welcome",
-            enterTransition = { fadeIn() },
-            exitTransition = { fadeOut() }
+            enterTransition = { slideInHorizontally(initialOffsetX = { 300 }) + fadeIn(animationSpec = tween(300)) },
+            exitTransition = { slideOutHorizontally(targetOffsetX = { -300 }) + fadeOut(animationSpec = tween(300)) },
+            popEnterTransition = { slideInHorizontally(initialOffsetX = { -300 }) + fadeIn(animationSpec = tween(300)) },
+            popExitTransition = { slideOutHorizontally(targetOffsetX = { 300 }) + fadeOut(animationSpec = tween(300)) }
         ) {
             composable("welcome") {
                 WelcomeScreen(

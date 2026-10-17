@@ -34,6 +34,7 @@ fun PromocionesScreen(
     onComprarPromo: (LocalEntity) -> Unit
 ) {
     var localParaComprar by remember { mutableStateOf<LocalEntity?>(null) }
+    var localRecientementeComprado by remember { mutableStateOf<LocalEntity?>(null) }
     var mostrarDialogoExito by remember { mutableStateOf(false) }
     var mostrarDialogoInsuficiente by remember { mutableStateOf(false) }
     var localCompradoNombre by remember { mutableStateOf("") }
@@ -105,6 +106,7 @@ fun PromocionesScreen(
                 if (tieneSaldo) {
                     Button(
                         onClick = {
+                            localRecientementeComprado = local
                             localCompradoNombre = local.nombre
                             onComprarPromo(local)
                             localParaComprar = null
@@ -135,20 +137,9 @@ fun PromocionesScreen(
     }
 
     if (mostrarDialogoExito) {
-        AlertDialog(
-            onDismissRequest = { mostrarDialogoExito = false },
-            title = { Text("🎉 ¡Promoción Adquirida!", fontWeight = FontWeight.Bold, color = VerdeDescuento) },
-            text = {
-                Text("¡Felicidades! Has adquirido la promo de '$localCompradoNombre'. Se ha descontado de tu saldo virtual y ya se encuentra guardada en tus pedidos y vouchers.", fontSize = 14.sp)
-            },
-            confirmButton = {
-                Button(
-                    onClick = { mostrarDialogoExito = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = VerdeDescuento)
-                ) {
-                    Text("¡Genial, Ver Pedidos!")
-                }
-            }
+        CompraExitosaDialog(
+            local = localRecientementeComprado,
+            onDismiss = { mostrarDialogoExito = false }
         )
     }
 
@@ -211,7 +202,7 @@ fun PromocionesScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(localesOrdenadosPorCercania) { local ->
+                items(localesOrdenadosPorCercania.take(5)) { local ->
                     // Calcular distancia real matemáticamente desde la ubicación actual
                     val distanciaReal = GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
 

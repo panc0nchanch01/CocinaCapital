@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.cocinacapital.data.room.AppDatabase
 import com.example.cocinacapital.data.room.UsuarioEntity
+import com.example.cocinacapital.ui.components.CocinaCapitalBrandLogo
 import com.example.cocinacapital.ui.theme.*
 import com.example.cocinacapital.utils.Validaciones
 import kotlinx.coroutines.Dispatchers
@@ -109,13 +110,12 @@ fun AuthScreen(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.padding(vertical = 12.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Restaurant, contentDescription = null, tint = BlancoPuro, modifier = Modifier.size(28.dp))
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("COCINA CAPITAL", fontWeight = FontWeight.Black, fontSize = 18.sp, color = BlancoPuro)
+                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                    CocinaCapitalBrandLogo(
+                        logoSize = 40.dp,
+                        showText = true,
+                        isDarkBackground = true
+                    )
                 }
             }
 

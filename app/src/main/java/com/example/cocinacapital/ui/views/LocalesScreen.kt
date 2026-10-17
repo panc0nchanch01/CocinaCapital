@@ -35,6 +35,7 @@ fun LocalesScreen(
 ) {
     var categoriaSeleccionada by remember { mutableStateOf("Todas") }
     var localParaComprar by remember { mutableStateOf<LocalEntity?>(null) }
+    var localRecientementeComprado by remember { mutableStateOf<LocalEntity?>(null) }
     var mostrarDialogoExito by remember { mutableStateOf(false) }
     var mostrarDialogoInsuficiente by remember { mutableStateOf(false) }
     var localCompradoNombre by remember { mutableStateOf("") }
@@ -93,6 +94,7 @@ fun LocalesScreen(
                 if (tieneSaldo) {
                     Button(
                         onClick = {
+                            localRecientementeComprado = local
                             localCompradoNombre = local.nombre
                             onComprarTicket(local)
                             localParaComprar = null
@@ -123,20 +125,9 @@ fun LocalesScreen(
     }
 
     if (mostrarDialogoExito) {
-        AlertDialog(
-            onDismissRequest = { mostrarDialogoExito = false },
-            title = { Text("🎉 ¡Compra Realizada con Éxito!", fontWeight = FontWeight.Bold, color = VerdeDescuento) },
-            text = {
-                Text("¡Felicidades! Has comprado tu ticket para '$localCompradoNombre'. Se ha descontado de tu saldo virtual y ya se encuentra guardado en tu billetera digital para ser canjeado cuando quieras.", fontSize = 14.sp)
-            },
-            confirmButton = {
-                Button(
-                    onClick = { mostrarDialogoExito = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = VerdeDescuento)
-                ) {
-                    Text("¡Genial, Ver Vouchers!")
-                }
-            }
+        CompraExitosaDialog(
+            local = localRecientementeComprado,
+            onDismiss = { mostrarDialogoExito = false }
         )
     }
 
