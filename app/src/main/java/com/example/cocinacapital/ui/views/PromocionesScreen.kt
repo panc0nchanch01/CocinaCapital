@@ -18,15 +18,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.cocinacapital.data.AppState
 import com.example.cocinacapital.data.room.LocalEntity
 import com.example.cocinacapital.data.room.UsuarioEntity
 import com.example.cocinacapital.ui.theme.*
+import com.example.cocinacapital.utils.GeolocalizacionHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PromocionesScreen(
     locales: List<LocalEntity>,
     usuarioActual: UsuarioEntity?,
+    appState: AppState,
     onHomeClick: () -> Unit,
     onComprarPromo: (LocalEntity) -> Unit
 ) {
@@ -37,9 +40,22 @@ fun PromocionesScreen(
 
     val saldoActual = usuarioActual?.saldo ?: 50000
 
+    // Obtener coordenadas actuales según la ubicación seleccionada (Viña del Mar, Valparaíso o Concón)
+    val (userLat, userLon) = remember(appState.ubicacionActual) {
+        GeolocalizacionHelper.obtenerCoordenadasCiudad(appState.ubicacionActual)
+    }
+
+    // Ordenar locales por cercanía real calculada matemáticamente
+    val localesOrdenadosPorCercania = remember(locales, userLat, userLon) {
+        locales.sortedBy { local ->
+            GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
+        }
+    }
+
     if (localParaComprar != null) {
         val local = localParaComprar!!
         val tieneSaldo = saldoActual >= local.valorConTicket
+        val distanciaReal = GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
 
         AlertDialog(
             onDismissRequest = { localParaComprar = null },
@@ -55,6 +71,11 @@ fun PromocionesScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Distancia a tu ubicación:", fontSize = 13.sp, color = Color.Gray)
+                                Text("$distanciaReal km (${appState.ubicacionActual})", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AzulPrimario)
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Tu Saldo Virtual:", fontSize = 13.sp, color = Color.Gray)
                                 Text("$$saldoActual", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
@@ -152,7 +173,7 @@ fun PromocionesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Promociones Exclusivas de la Zona", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AzulOscuro) },
+                title = { Text("Promociones Cercanas a ti", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AzulOscuro) },
                 navigationIcon = {
                     IconButton(onClick = onHomeClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = AzulOscuro)
@@ -181,8 +202,8 @@ fun PromocionesScreen(
                     Icon(Icons.Default.LocalOffer, contentDescription = null, tint = Color(0xFF854D0E), modifier = Modifier.size(28.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text("¡Descuentos Destacados!", fontWeight = FontWeight.Black, fontSize = 14.sp, color = Color(0xFF854D0E))
-                        Text("Aprovecha promociones independientes en Viña del Mar por tiempo limitado.", fontSize = 12.sp, color = Color(0xFF713F12))
+                        Text("📍 Ordenadas por Cercanía (${appState.ubicacionActual})", fontWeight = FontWeight.Black, fontSize = 14.sp, color = Color(0xFF854D0E))
+                        Text("Las distancias se calculan en tiempo real desde tu ubicación seleccionada.", fontSize = 12.sp, color = Color(0xFF713F12))
                     }
                 }
             }
@@ -190,7 +211,10 @@ fun PromocionesScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(locales.take(5)) { local ->
+                items(localesOrdenadosPorCercania) { local ->
+                    // Calcular distancia real matemáticamente desde la ubicación actual
+                    val distanciaReal = GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
+
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = BlancoPuro),
@@ -219,7 +243,7 @@ fun PromocionesScreen(
                                 }
                                 Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                                     Text(local.nombre, color = BlancoPuro, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    Text("📍 ${local.direccion} · a ${local.distanciaKm} km", color = BlancoPuro.copy(alpha = 0.9f), fontSize = 12.sp)
+                                    Text("📍 ${local.direccion} · a $distanciaReal km", color = BlancoPuro.copy(alpha = 0.95f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
 

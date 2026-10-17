@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -205,7 +206,7 @@ fun LocalesScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Uber Eats style horizontal category chips
+                // Categorías de Filtro Horizontal
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -236,146 +237,184 @@ fun LocalesScreen(
                 .padding(16.dp)
         ) {
             Text(
-                "🔥 ${localesFiltrados.size} locales disponibles para canje",
+                "🔥 ${localesFiltrados.size} propuestas de comida encontradas",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = AzulOscuro,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
 
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(localesFiltrados) { local ->
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                        modifier = Modifier.fillMaxWidth()
+            if (localesFiltrados.isEmpty()) {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = BlancoPuro),
+                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column {
-                            Box(modifier = Modifier.fillMaxWidth().height(160.dp)) {
-                                AsyncImage(
-                                    model = local.imagenUrl.ifBlank { "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80" },
-                                    contentDescription = local.nombre,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.35f))
-                                )
-                                Surface(
-                                    color = AzulPrimario,
-                                    shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier.padding(12.dp).align(Alignment.TopStart)
-                                ) {
-                                    Text(local.ranking, color = BlancoPuro, fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                                }
-                                Surface(
-                                    color = Color.Black.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier.padding(12.dp).align(Alignment.TopEnd)
-                                ) {
-                                    Text(local.especialidad, color = BlancoPuro, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                                }
-                                Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                                    Text(local.nombre, color = BlancoPuro, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Star, contentDescription = null, tint = NaranjaAcento, modifier = Modifier.size(14.dp))
-                                        Text(" ${local.calificacion} (${local.resenas}) · a ${local.distanciaKm} km", color = BlancoPuro, fontSize = 12.sp)
-                                    }
-                                }
-                            }
-
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(local.direccion, fontSize = 12.sp, color = Color.Gray)
+                        Icon(Icons.Default.SearchOff, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(54.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            "No se encontraron locales para esta búsqueda",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = AzulOscuro,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            "Prueba cambiando de categoría o aumentando el radio de distancia en los filtros de búsqueda.",
+                            fontSize = 12.sp,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        Button(
+                            onClick = { categoriaSeleccionada = "Todas" },
+                            colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Ver Todos los Locales Disponibles")
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(localesFiltrados) { local ->
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = BlancoPuro),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column {
+                                Box(modifier = Modifier.fillMaxWidth().height(160.dp)) {
+                                    AsyncImage(
+                                        model = local.imagenUrl.ifBlank { "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80" },
+                                        contentDescription = local.nombre,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.35f))
+                                    )
                                     Surface(
-                                        color = Color(0xFFFFFBEB),
-                                        shape = RoundedCornerShape(6.dp)
+                                        color = AzulPrimario,
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.padding(12.dp).align(Alignment.TopStart)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color(0xFFB45309), modifier = Modifier.size(12.dp))
-                                            Spacer(modifier = Modifier.width(3.dp))
-                                            Text(local.horarioLimite, color = Color(0xFFB45309), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                        }
+                                        Text(local.ranking, color = BlancoPuro, fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                     }
-                                }
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                Surface(
-                                    color = Color(0xFFF0FDF4),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(modifier = Modifier.padding(10.dp)) {
+                                    Surface(
+                                        color = Color.Black.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.padding(12.dp).align(Alignment.TopEnd)
+                                    ) {
+                                        Text(local.especialidad, color = BlancoPuro, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                    }
+                                    Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+                                        Text(local.nombre, color = BlancoPuro, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.Check, contentDescription = null, tint = VerdeDescuento, modifier = Modifier.size(14.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(local.beneficioExtra, fontSize = 12.sp, color = AzulOscuro)
+                                            Icon(Icons.Default.Star, contentDescription = null, tint = NaranjaAcento, modifier = Modifier.size(14.dp))
+                                            Text(" ${local.calificacion} (${local.resenas}) · a ${local.distanciaKm} km", color = BlancoPuro, fontSize = 12.sp)
                                         }
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Surface(
-                                    color = Color(0xFFF8FAFC),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(modifier = Modifier.padding(10.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(local.direccion, fontSize = 12.sp, color = Color.Gray)
+                                        Surface(
+                                            color = Color(0xFFFFFBEB),
+                                            shape = RoundedCornerShape(6.dp)
                                         ) {
-                                            Text("Valor consumo", fontSize = 12.sp, color = Color.Gray)
-                                            Text("$${local.valorConsumo}", textDecoration = TextDecoration.LineThrough, fontSize = 12.sp, color = Color.Gray)
-                                        }
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Surface(
-                                                    color = AzulPrimario,
-                                                    shape = RoundedCornerShape(4.dp)
-                                                ) {
-                                                    Text("TICKET APP", color = BlancoPuro, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
-                                                }
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Compra por", fontSize = 12.sp, color = AzulOscuro)
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color(0xFFB45309), modifier = Modifier.size(12.dp))
+                                                Spacer(modifier = Modifier.width(3.dp))
+                                                Text(local.horarioLimite, color = Color(0xFFB45309), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
-                                            Text("$${local.valorConTicket}", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = AzulOscuro)
                                         }
-                                        Text(
-                                            "🎉 Ahorras $${local.valorConsumo - local.valorConTicket}",
-                                            color = VerdeDescuento,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
-                                        )
                                     }
-                                }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
 
-                                Button(
-                                    onClick = { localParaComprar = local },
-                                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
-                                ) {
-                                    Text("Ver Detalle y Comprar Ticket →", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Surface(
+                                        color = Color(0xFFF0FDF4),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(Icons.Default.Check, contentDescription = null, tint = VerdeDescuento, modifier = Modifier.size(14.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(local.beneficioExtra, fontSize = 12.sp, color = AzulOscuro)
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    Surface(
+                                        color = Color(0xFFF8FAFC),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text("Valor consumo", fontSize = 12.sp, color = Color.Gray)
+                                                Text("$${local.valorConsumo}", textDecoration = TextDecoration.LineThrough, fontSize = 12.sp, color = Color.Gray)
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Surface(
+                                                        color = AzulPrimario,
+                                                        shape = RoundedCornerShape(4.dp)
+                                                    ) {
+                                                        Text("TICKET APP", color = BlancoPuro, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                                                    }
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text("Compra por", fontSize = 12.sp, color = AzulOscuro)
+                                                }
+                                                Text("$${local.valorConTicket}", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = AzulOscuro)
+                                            }
+                                            Text(
+                                                "🎉 Ahorras $${local.valorConsumo - local.valorConTicket}",
+                                                color = VerdeDescuento,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    Button(
+                                        onClick = { localParaComprar = local },
+                                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                                    ) {
+                                        Text("Ver Detalle y Comprar Ticket →", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    }
                                 }
                             }
                         }

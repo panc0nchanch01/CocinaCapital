@@ -10,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -111,7 +110,6 @@ fun WelcomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Fila 1 (3 Imágenes arriba)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -133,7 +131,6 @@ fun WelcomeScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Fila 2 (2 Imágenes a los lados del Logo central)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -144,35 +141,8 @@ fun WelcomeScreen(
                             size = 82.dp
                         )
 
-                        // Central Logo Card
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = AzulPrimario,
-                                shadowElevation = 6.dp,
-                                modifier = Modifier.size(72.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Restaurant,
-                                        contentDescription = null,
-                                        tint = BlancoPuro,
-                                        modifier = Modifier.size(38.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "COCINA\nCAPITAL",
-                                fontWeight = FontWeight.Black,
-                                fontSize = 18.sp,
-                                color = AzulPrimario,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 20.sp
-                            )
-                        }
+                        // Central Brand Logo
+                        CocinaCapitalBrandLogo(logoSize = 56.dp, showText = true)
 
                         CircularDishImage(
                             imageUrl = "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=400&q=80",
@@ -182,7 +152,6 @@ fun WelcomeScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Fila 3 (2 Imágenes abajo)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,

@@ -9,7 +9,7 @@ data class LocalEntity(
     val nombre: String,
     val especialidad: String,
     val direccion: String,
-    val distanciaKm: Double,
+    val distanciaKm: Double = 1.0,
     val valorConsumo: Int,
     val valorConTicket: Int,
     val calificacion: Double,
@@ -18,5 +18,7 @@ data class LocalEntity(
     val ranking: String = "1°",
     val horarioLimite: String = "Hasta 21:00 hrs",
     val beneficioExtra: String = "Torta de regalo o postre de cortesía incluido",
-    val horaValidaCanje: String = "12:00 - 20:00 hrs"
+    val horaValidaCanje: String = "12:00 - 20:00 hrs",
+    val lat: Double = -33.0245,
+    val lon: Double = -71.5518
 )

@@ -10,4 +10,5 @@ class AppState {
     var personasFiltro by mutableIntStateOf(4)
     var especialidadFiltro by mutableStateOf("Comida Italiana")
     var ubicacionActual by mutableStateOf("Viña del Mar, Centro")
+    var notificacionEnviada by mutableStateOf(false)
 }

@@ -19,19 +19,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.cocinacapital.data.room.TicketEntity
+import com.example.cocinacapital.data.room.UsuarioEntity
 import com.example.cocinacapital.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MisTicketsScreen(
     tickets: List<TicketEntity>,
+    usuarioActual: UsuarioEntity? = null,
     onHomeClick: () -> Unit,
     onSelectTicket: (TicketEntity) -> Unit
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mis Vouchers Disponibles", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AzulOscuro) },
+                title = {
+                    Text(
+                        if (usuarioActual?.esAdmin == true) "Historial Global de Pedidos" else "Mis Vouchers Disponibles",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AzulOscuro
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onHomeClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = AzulOscuro)
@@ -48,6 +57,28 @@ fun MisTicketsScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
+            if (usuarioActual?.esAdmin == true) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = AzulOscuro,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = BlancoPuro, modifier = Modifier.size(24.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            "👑 VISTA ADMIN: Mostrando todos los pedidos registrados (${tickets.size})",
+                            color = BlancoPuro,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
             if (tickets.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -56,8 +87,8 @@ fun MisTicketsScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.ConfirmationNumber, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(64.dp))
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("No tienes tickets comprados aún", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AzulOscuro)
-                        Text("Explora locales y adquiere tu primer ticket de canje.", color = Color.Gray, fontSize = 13.sp)
+                        Text("No hay pedidos ni tickets registrados aún", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AzulOscuro)
+                        Text("Cuando los usuarios compren tickets, aparecerán listados aquí.", color = Color.Gray, fontSize = 13.sp)
                     }
                 }
             } else {

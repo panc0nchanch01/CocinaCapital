@@ -32,14 +32,12 @@ fun FiltroScreen(
     var personas by remember { mutableIntStateOf(appState.personasFiltro) }
     var especialidadSeleccionada by remember { mutableStateOf(appState.especialidadFiltro) }
 
-    // Servicios adicionales seleccionados (modelo interactivo)
     val serviciosSeleccionados = remember { mutableStateOf(setOf("Calefacción", "Silla de Bebé")) }
-
     val validacionPersonas = remember(personas) { Validaciones.validarCantidadPersonas(personas) }
-    val validacionEspecialidad = remember(especialidadSeleccionada) { Validaciones.validarEspecialidad(especialidadSeleccionada) }
 
-    val radios = listOf(1.0 to "1 km", 2.0 to "2 km", 5.0 to "5 km", 10.0 to "10 km máx.")
+    val radios = listOf(1.0 to "1 km", 2.0 to "2 km", 5.0 to "5 km", 10.0 to "10 km", 20.0 to "20 km máx.")
     val especialidades = listOf(
+        "Todas",
         "Comida Italiana",
         "Comida Asiática",
         "Carnes & Parrilla",
@@ -86,7 +84,7 @@ fun FiltroScreen(
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Filtros de Búsqueda Avanzada", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
+                Text("Búsqueda y Filtros de Comida", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
             }
         }
     ) { innerPadding ->
@@ -105,8 +103,8 @@ fun FiltroScreen(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Radio de Búsqueda", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
-                    Text("Locales cercanos a tu ubicación", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
+                    Text("Radio de Búsqueda (Distancia Máxima)", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
+                    Text("Filtrará locales cercanos a ${appState.ubicacionActual}", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         radios.forEach { (dist, texto) ->
                             val selected = radioSeleccionado == dist
@@ -115,9 +113,9 @@ fun FiltroScreen(
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(if (selected) AzulOscuro else CelesteChip)
                                     .clickable { radioSeleccionado = dist }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .padding(horizontal = 8.dp, vertical = 8.dp)
                             ) {
-                                Text(texto, color = if (selected) BlancoPuro else AzulOscuro, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text(texto, color = if (selected) BlancoPuro else AzulOscuro, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
                             }
                         }
                     }
@@ -152,14 +150,29 @@ fun FiltroScreen(
                 }
             }
 
-            // Especialidad Gastronómica (De 2 en 2)
+            // Especialidad Gastronómica
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = BlancoPuro),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Especialidad Gastronómica", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Especialidad Gastronómica", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
+                        if (especialidadSeleccionada.isNotBlank()) {
+                            Text(
+                                "Limpiar",
+                                fontSize = 12.sp,
+                                color = AzulPrimario,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { especialidadSeleccionada = "" }
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(10.dp))
 
                     especialidades.chunked(2).forEach { fila ->
@@ -168,14 +181,16 @@ fun FiltroScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             fila.forEach { esp ->
-                                val selected = especialidadSeleccionada == esp
+                                val selected = if (esp == "Todas") especialidadSeleccionada.isBlank() else especialidadSeleccionada == esp
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(vertical = 4.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(if (selected) AzulOscuro else CelesteChip)
-                                        .clickable { especialidadSeleccionada = esp }
+                                        .clickable {
+                                            especialidadSeleccionada = if (esp == "Todas") "" else esp
+                                        }
                                         .padding(12.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -193,16 +208,16 @@ fun FiltroScreen(
                 }
             }
 
-            // Servicios Adicionales (De 2 en 2)
+            // Servicios Adicionales
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = BlancoPuro),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Servicios Adicionales", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
-                    Text("Selecciona comodidades para tu visita", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
-                    
+                    Text("Servicios Adicionales (Opcional)", fontWeight = FontWeight.Bold, color = AzulOscuro, fontSize = 16.sp)
+                    Text("Comodidades preferidas para tu grupo", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
+
                     serviciosAdicionales.chunked(2).forEach { fila ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -234,7 +249,7 @@ fun FiltroScreen(
 
             Button(
                 onClick = {
-                    if (validacionPersonas.exitoso && validacionEspecialidad.exitoso) {
+                    if (validacionPersonas.exitoso) {
                         appState.radioFiltro = radioSeleccionado
                         appState.personasFiltro = personas
                         appState.especialidadFiltro = especialidadSeleccionada
@@ -247,7 +262,7 @@ fun FiltroScreen(
             ) {
                 Icon(Icons.Default.Search, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Buscar Propuestas en la Zona", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Buscar Propuestas de Comida", fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

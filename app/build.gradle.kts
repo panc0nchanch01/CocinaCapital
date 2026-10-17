@@ -46,9 +46,12 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
-    // DataStore y Gson (los de la clase)
+    // DataStore y Gson
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.google.code.gson:gson:2.10.1")
+
+    // Servicios de Geolocalización Native GPS
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     // Jetpack Compose y Material 3
     implementation(platform("androidx.compose:compose-bom:2024.04.01"))

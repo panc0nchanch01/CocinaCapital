@@ -36,13 +36,68 @@ fun PerfilScreen(
     onIrAPedidos: () -> Unit,
     onRecargarSaldo: (Int) -> Unit,
     onHomeClick: () -> Unit,
+    onIrAAdmin: (() -> Unit)? = null,
     onNavigateToTiendaAuth: (() -> Unit)? = null
 ) {
     var editando by remember { mutableStateOf(false) }
     var nombre by remember(usuarioActual) { mutableStateOf(usuarioActual?.nombre ?: "") }
     var email by remember(usuarioActual) { mutableStateOf(usuarioActual?.email ?: "") }
     var telefono by remember(usuarioActual) { mutableStateOf(usuarioActual?.telefono ?: "") }
-    val saldoVirtual = usuarioActual?.saldo ?: 50000
+
+    var mostrarDialogoRecarga by remember { mutableStateOf(false) }
+    var montoRecarga by remember { mutableStateOf("10000") }
+
+    if (mostrarDialogoRecarga) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoRecarga = false },
+            title = { Text("💳 Recargar Saldo Virtual", fontWeight = FontWeight.Bold, color = AzulOscuro) },
+            text = {
+                Column {
+                    Text("Ingresa el monto a recargar a tu billetera de Cocina Capital:", fontSize = 13.sp, color = Color.Gray)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = montoRecarga,
+                        onValueChange = { montoRecarga = it },
+                        label = { Text("Monto ($)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(onClick = { montoRecarga = "5000" }, modifier = Modifier.weight(1f)) {
+                            Text("+$5mil", fontSize = 11.sp)
+                        }
+                        OutlinedButton(onClick = { montoRecarga = "10000" }, modifier = Modifier.weight(1f)) {
+                            Text("+$10mil", fontSize = 11.sp)
+                        }
+                        OutlinedButton(onClick = { montoRecarga = "20000" }, modifier = Modifier.weight(1f)) {
+                            Text("+$20mil", fontSize = 11.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val m = montoRecarga.toIntOrNull() ?: 10000
+                        onRecargarSaldo(m)
+                        mostrarDialogoRecarga = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                ) {
+                    Text("Confirmar Recarga", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoRecarga = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -110,92 +165,17 @@ fun PerfilScreen(
                 color = Color.Gray
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Virtual Wallet Card with Add and Subtract model buttons
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFDCFCE7)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color(0xFF166534),
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = BlancoPuro, modifier = Modifier.size(20.dp))
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Billetera Virtual (Saldo)", fontSize = 12.sp, color = Color(0xFF166534), fontWeight = FontWeight.SemiBold)
-                                Text("$$saldoVirtual", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF166534))
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF166534)
-                        ) {
-                            Text("Activo", fontSize = 11.sp, color = BlancoPuro, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("Ajustar saldo modelo (+ / -):", fontSize = 11.sp, color = Color(0xFF166534), fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Button(
-                            onClick = { onRecargarSaldo(10000) },
-                            modifier = Modifier.weight(1f).height(36.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF166534)),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text("+ $10k", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Button(
-                            onClick = { onRecargarSaldo(25000) },
-                            modifier = Modifier.weight(1f).height(36.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF166534)),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text("+ $25k", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Button(
-                            onClick = { onRecargarSaldo(-10000) },
-                            modifier = Modifier.weight(1f).height(36.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF991B1B)),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text("- $10k", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Button(
-                            onClick = { onRecargarSaldo(-25000) },
-                            modifier = Modifier.weight(1f).height(36.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF991B1B)),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text("- $25k", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+            if (usuarioActual?.esAdmin == true) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Surface(
+                    color = AzulOscuro,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("ROL: ADMINISTRADOR", color = BlancoPuro, fontWeight = FontWeight.Black, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             if (usuarioActual == null) {
                 // INVITADO: MOSTRAR BOTÓN PARA IR A LOGIN / REGISTRO
@@ -224,7 +204,7 @@ fun PerfilScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            "Guarda tus tickets prepagados, tu perfil y me accede desde cualquier dispositivo.",
+                            "Guarda tus tickets prepagados, tu perfil y accede desde cualquier dispositivo.",
                             fontSize = 13.sp,
                             color = Color.Gray,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -248,33 +228,63 @@ fun PerfilScreen(
             } else if (!editando) {
                 // VISTA DE USUARIO AUTENTICADO
 
-                // Tarjeta de Tickets Activos
+                // Si es ADMIN, mostrar botón de Panel de Administración
+                if (usuarioActual.esAdmin && onIrAAdmin != null) {
+                    Button(
+                        onClick = onIrAAdmin,
+                        colors = ButtonDefaults.buttonColors(containerColor = AzulOscuro),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = BlancoPuro)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("⚙️ Panel de Administración (Gestión)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+
+                // Tarjeta de Billetera Virtual y Saldo
                 Card(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = AzulPrimario),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onIrAMisTickets() }
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Tus Vouchers de Prepago", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
-                            Text("$totalTickets Activos para Canje", color = BlancoPuro, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("Toca aquí para ver tus códigos QR →", color = Color(0xFFFEF08A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.2f),
-                            modifier = Modifier.size(46.dp)
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.QrCode2, contentDescription = null, tint = BlancoPuro, modifier = Modifier.size(26.dp))
+                            Column {
+                                Text("Saldo Disponible Billetera", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                                Text("$${usuarioActual.saldo}", color = BlancoPuro, fontSize = 24.sp, fontWeight = FontWeight.Black)
                             }
+                            Button(
+                                onClick = { mostrarDialogoRecarga = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = BlancoPuro),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("+ Recargar", color = AzulOscuro, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color.White.copy(alpha = 0.2f))
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onIrAMisTickets() },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.ConfirmationNumber, contentDescription = null, tint = BlancoPuro, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("$totalTickets Vouchers Activos para Canje", color = BlancoPuro, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = BlancoPuro)
                         }
                     }
                 }
@@ -325,22 +335,6 @@ fun PerfilScreen(
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-
-                if (onNavigateToTiendaAuth != null) {
-                    OutlinedButton(
-                        onClick = onNavigateToTiendaAuth,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AzulOscuro)
-                    ) {
-                        Icon(Icons.Default.Store, contentDescription = null, tint = AzulPrimario, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Acceso Tiendas / Comercios", fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
 
                 // Un solo botón para editar la información de la cuenta
                 OutlinedButton(

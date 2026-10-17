@@ -1,5 +1,9 @@
 package com.example.cocinacapital.ui.views
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,25 +22,69 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.cocinacapital.data.AppState
+import com.example.cocinacapital.data.room.LocalEntity
 import com.example.cocinacapital.data.room.UsuarioEntity
 import com.example.cocinacapital.ui.theme.*
+import com.example.cocinacapital.utils.GeolocalizacionHelper
 
 @Composable
 fun HomeScreen(
     usuario: UsuarioEntity?,
     appState: AppState,
+    locales: List<LocalEntity> = emptyList(),
     onNavigateToFiltro: () -> Unit,
     onNavigateToPromociones: () -> Unit,
     onNavigateToPedidos: () -> Unit,
     onNavigateToPerfil: () -> Unit
 ) {
     var showLocationDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val locationGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+        if (locationGranted) {
+            GeolocalizacionHelper.obtenerUbicacionActual(
+                context = context,
+                onExito = { lat, lon, desc ->
+                    appState.ubicacionActual = desc
+                    GeolocalizacionHelper.evaluarPromocionMasCercanaYNotificar(
+                        context = context,
+                        locales = locales,
+                        userLat = lat,
+                        userLon = lon,
+                        nombreCiudad = appState.ubicacionActual
+                    )
+                },
+                onError = { _ -> }
+            )
+        }
+    }
+
+    // Solicitar permisos nativos de GPS y Notificaciones automáticamente solo 1 vez al ingresar a la app tras iniciar sesión
+    LaunchedEffect(Unit) {
+        if (!appState.notificacionEnviada) {
+            appState.notificacionEnviada = true
+            val permisosAObtener = mutableListOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permisosAObtener.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            permissionLauncher.launch(permisosAObtener.toTypedArray())
+        }
+    }
 
     val fondoGradiente = Brush.verticalGradient(
         colors = listOf(
@@ -53,6 +101,15 @@ fun HomeScreen(
             onConfirm = { nuevaUbicacion ->
                 appState.ubicacionActual = nuevaUbicacion
                 showLocationDialog = false
+
+                val (lat, lon) = GeolocalizacionHelper.obtenerCoordenadasCiudad(nuevaUbicacion)
+                GeolocalizacionHelper.evaluarPromocionMasCercanaYNotificar(
+                    context = context,
+                    locales = locales,
+                    userLat = lat,
+                    userLon = lon,
+                    nombreCiudad = nuevaUbicacion
+                )
             }
         )
     }
@@ -60,35 +117,13 @@ fun HomeScreen(
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
-            NavigationBar(
-                containerColor = BlancoPuro,
-                tonalElevation = 8.dp
-            ) {
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onNavigateToFiltro,
-                    icon = { Icon(Icons.Default.Search, contentDescription = "Buscar") },
-                    label = { Text("Buscar", fontWeight = FontWeight.Medium) }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onNavigateToPromociones,
-                    icon = { Icon(Icons.Default.LocalOffer, contentDescription = "Promociones") },
-                    label = { Text("Promos", fontWeight = FontWeight.Medium) }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onNavigateToPedidos,
-                    icon = { Icon(Icons.Default.ShoppingBag, contentDescription = "Pedidos") },
-                    label = { Text("Pedidos", fontWeight = FontWeight.Medium) }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onNavigateToPerfil,
-                    icon = { Icon(Icons.Default.Person, contentDescription = "Perfil") },
-                    label = { Text("Perfil", fontWeight = FontWeight.Medium) }
-                )
-            }
+            AppBottomBar(
+                currentRoute = "home",
+                onNavigateToBusqueda = onNavigateToFiltro,
+                onNavigateToPromociones = onNavigateToPromociones,
+                onNavigateToMisTickets = onNavigateToPedidos,
+                onNavigateToPerfil = onNavigateToPerfil
+            )
         }
     ) { innerPadding ->
         Box(
@@ -106,7 +141,7 @@ fun HomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Header / Top Bar (Clickable Location / Geolocator)
+                // Header / Top Bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -155,14 +190,13 @@ fun HomeScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                // Galería de Imágenes Flotantes (Anillo de Comidas)
+                // Galería de Imágenes Flotantes
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Fila 1 (3 Imágenes arriba)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -182,9 +216,8 @@ fun HomeScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Fila 2 (2 Imágenes a los lados del Logo central)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -195,64 +228,19 @@ fun HomeScreen(
                             size = 80.dp
                         )
 
-                        // Central Logo Card
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = AzulPrimario,
-                                shadowElevation = 6.dp,
-                                modifier = Modifier.size(70.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Restaurant,
-                                        contentDescription = null,
-                                        tint = BlancoPuro,
-                                        modifier = Modifier.size(36.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "COCINA\nCAPITAL",
-                                fontWeight = FontWeight.Black,
-                                fontSize = 15.sp,
-                                color = AzulPrimario,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 17.sp
-                            )
-                        }
+                        // Logo Oficial
+                        CocinaCapitalBrandLogo(logoSize = 52.dp, showText = true)
 
                         CircularDishImage(
                             imageUrl = "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=400&q=80",
                             size = 80.dp
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Fila 3 (2 Imágenes abajo)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularDishImage(
-                            imageUrl = "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80",
-                            size = 80.dp
-                        )
-                        CircularDishImage(
-                            imageUrl = "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80",
-                            size = 80.dp
-                        )
-                    }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                // Botón Circular "Promos" o "Pedidos" al centro
+                // Botón Circular "Promos"
                 Box(
                     modifier = Modifier
                         .size(110.dp)
@@ -277,7 +265,7 @@ fun HomeScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -293,26 +281,26 @@ private fun LocationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Geolocalizador / Ubicacion", fontWeight = FontWeight.Bold, color = AzulOscuro) },
+        title = { Text("Geolocalizador / Ubicación", fontWeight = FontWeight.Bold, color = AzulOscuro) },
         text = {
             Column {
-                Text("Modifica tu ubicacion actual para buscar locales cercanos:", fontSize = 13.sp, color = Color.Gray)
+                Text("Modifica tu ubicación actual para buscar locales cercanos:", fontSize = 13.sp, color = Color.Gray)
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = locationText,
                     onValueChange = { locationText = it },
-                    label = { Text("Ciudad / Direccion / Sector") },
+                    label = { Text("Ciudad / Dirección / Sector") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Accesos rapidos:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AzulPrimario)
+                Text("Accesos rápidos:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AzulPrimario)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    OutlinedButton(onClick = { locationText = "Viña del Mar" }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { locationText = "Viña del Mar, Centro" }, modifier = Modifier.weight(1f)) {
                         Text("Viña del Mar", fontSize = 10.sp)
                     }
                     OutlinedButton(onClick = { locationText = "Valparaíso" }, modifier = Modifier.weight(1f)) {
@@ -329,7 +317,7 @@ private fun LocationDialog(
                 onClick = { if (locationText.isNotBlank()) onConfirm(locationText) },
                 colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
             ) {
-                Text("Aplicar Ubicacion")
+                Text("Aplicar Ubicación")
             }
         },
         dismissButton = {
