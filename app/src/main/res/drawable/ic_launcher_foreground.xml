@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Location Pin Outer Shape (White on Teal background) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,26 C43.5,26 35,34.5 35,45 C35,57.5 54,78 54,78 C54,78 73,57.5 73,45 C73,34.5 64.5,26 54,26 Z" />
+
+    <!-- Inner Circle inside Pin Head (Teal background) -->
+    <path
+        android:fillColor="#0A5C6D"
+        android:pathData="M54,44 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+
+    <!-- Fork Icon Symbol inside Pin (White) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,38 v5 a4,4 0 0,0 8,0 v-5 h2 v5 a6,6 0 0,1 -5,5.92 V52 h-2 v-3.08 A6,6 0 0,1 48,43 v-5 h2 z M53,38 h2 v4 h-2 z" />
+
+    <!-- Ticket Coupon Badge (Light Celeste) -->
+    <path
+        android:fillColor="#A2E0EA"
+        android:pathData="M62,60 h20 a2,2 0 0,1 2,2 v2 a2,2 0 0,0 0,4 v2 a2,2 0 0,1 -2,2 H62 a2,2 0 0,1 -2,-2 v-2 a2,2 0 0,0 0,-4 v-2 a2,2 0 0,1 2,-2 Z" />
+
+    <!-- % Symbol inside Ticket Badge (Teal) -->
+    <path
+        android:fillColor="#0A5C6D"
+        android:pathData="M67,64.5 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M77,69.5 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M76,63.5 L68,70.5"
+        android:strokeColor="#0A5C6D"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round" />
+
+</vector>
