@@ -37,6 +37,7 @@ import com.example.cocinacapital.utils.GeolocalizacionHelper
 @Composable
 fun HomeScreen(
     usuario: UsuarioEntity?,
+    catalogoDisponible: Boolean,
     appState: AppState,
     locales: List<LocalEntity> = emptyList(),
     onNavigateToFiltro: () -> Unit,
@@ -191,6 +192,9 @@ fun HomeScreen(
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
+
+                if (!catalogoDisponible) Text("Catálogo sin sincronizar")
+                RecetaDelDia()
 
                 // Galería de Imágenes Flotantes
                 Column(

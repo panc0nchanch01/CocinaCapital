@@ -9,7 +9,14 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/.kotlin/sessions/
 /captures
+/firma-privada/
+/backend/target/
+/datos/
+/backend/datos/
+*.jks
+*.pass
 .externalNativeBuild
 .cxx
 local.properties

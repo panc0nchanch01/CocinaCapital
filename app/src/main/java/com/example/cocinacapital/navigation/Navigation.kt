@@ -1,6 +1,8 @@
 package com.example.cocinacapital.navigation
 
 import android.util.Log
+import androidx.room.withTransaction
+import com.example.cocinacapital.domain.Beneficios
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,7 +34,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun Navigation() {
     val navController = rememberNavController()
-    val appState = remember { AppState() }
+    val appState = androidx.compose.runtime.saveable.rememberSaveable(saver = AppState.Saver) { AppState() }
     val context = LocalContext.current
     val db = remember { AppDatabase.getInstance(context) }
     val scope = rememberCoroutineScope()
@@ -42,6 +44,19 @@ fun Navigation() {
     var listaTickets by remember { mutableStateOf<List<TicketEntity>>(emptyList()) }
     var ticketSeleccionado by remember { mutableStateOf<TicketEntity?>(null) }
     var cargandoSesion by remember { mutableStateOf(true) }
+
+    var catalogoDisponible by remember { mutableStateOf(false) }
+    suspend fun leerCatalogo() {
+        try {
+            listaLocales = com.example.cocinacapital.data.remote.Servicios.catalogo.listar()
+            catalogoDisponible = true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Catalogo", "Falló la lectura del catálogo", e)
+            catalogoDisponible = false
+        }
+    }
 
     fun cargarDatosUsuarioYTickets(userId: Int) {
         scope.launch(Dispatchers.IO) {
@@ -64,48 +79,49 @@ fun Navigation() {
         }
     }
 
-    fun procesarCompraTicket(localSeleccionado: LocalEntity) {
-        val userId = usuarioActual?.id ?: 0
-        val codigoGenerado = "CC-${(1000..9999).random()}-V"
-        val nuevoTicket = TicketEntity(
-            usuarioId = userId,
-            localNombre = localSeleccionado.nombre,
-            localDireccion = localSeleccionado.direccion,
-            codigoManual = codigoGenerado,
-            montoConsumo = localSeleccionado.valorConsumo,
-            montoTicket = localSeleccionado.valorConTicket
-        )
-
-        scope.launch(Dispatchers.IO) {
+    fun actualizarCuenta(cambiar: suspend (UsuarioEntity) -> UsuarioEntity) {
+        val id = usuarioActual?.id ?: return
+        scope.launch {
             try {
-                db.ticketDao().insertarTicket(nuevoTicket)
-                val ticketsActualizados = if (usuarioActual?.esAdmin == true) {
-                    db.ticketDao().obtenerTodos()
-                } else if (userId != 0) {
-                    db.ticketDao().obtenerTicketsPorUsuario(userId)
-                } else {
-                    db.ticketDao().obtenerTodos()
+                val actualizado = db.withTransaction {
+                    val activo = db.usuarioDao().obtenerUsuarioActivo()
+                    require(activo != null && activo.id == id) { "La sesión ya no está activa." }
+                    cambiar(activo).also { db.usuarioDao().actualizarUsuario(it) }
                 }
-
-                withContext(Dispatchers.Main) {
-                    listaTickets = ticketsActualizados
-                    ticketSeleccionado = nuevoTicket
-                }
-
-                usuarioActual?.let { u ->
-                    val nuevoSaldo = (u.saldo - localSeleccionado.valorConTicket).coerceAtLeast(0)
-                    val actualizado = u.copy(
-                        ticketsActivos = ticketsActualizados.size,
-                        saldo = nuevoSaldo
-                    )
-                    db.usuarioDao().actualizarUsuario(actualizado)
-                    withContext(Dispatchers.Main) {
-                        usuarioActual = actualizado
-                    }
-                }
+                if (usuarioActual?.id == id) usuarioActual = actualizado
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: IllegalArgumentException) {
+                android.widget.Toast.makeText(context, e.message, android.widget.Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Log.e("Navigation", "Error al comprar ticket: ${e.message}")
+                Log.e("Navigation", "Error al actualizar la cuenta", e)
+                android.widget.Toast.makeText(context, "No se pudo actualizar la cuenta.", android.widget.Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    suspend fun procesarCompraTicket(local: LocalEntity): Boolean {
+        val id = usuarioActual?.id ?: return false
+        return try {
+            val (usuario, tickets) = db.withTransaction {
+                val activo = db.usuarioDao().obtenerUsuarioActivo()
+                require(activo?.id == id)
+                val compra = Beneficios.comprar(requireNotNull(activo), local)
+                db.ticketDao().insertarTicket(compra.second)
+                db.usuarioDao().actualizarUsuario(compra.first)
+                val historial = if (activo.esAdmin) db.ticketDao().obtenerTodos()
+                    else db.ticketDao().obtenerTicketsPorUsuario(id)
+                compra.first to historial
+            }
+            usuarioActual = usuario
+            listaTickets = tickets
+            ticketSeleccionado = tickets.firstOrNull()
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(context, "No se pudo comprar el ticket. Revisa tu saldo.", android.widget.Toast.LENGTH_LONG).show()
+            false
         }
     }
 
@@ -234,7 +250,7 @@ fun Navigation() {
                     ticketSeleccionado = userTickets.firstOrNull()
                     cargandoSesion = false
 
-                    if (userActive != null) {
+                    if (userActive != null && navController.currentDestination?.route == "welcome") {
                         val destino = if (userActive.esAdmin) "perfil" else "home"
                         navController.navigate(destino) {
                             popUpTo("welcome") { inclusive = true }
@@ -288,7 +304,9 @@ fun Navigation() {
             }
 
             composable("home") {
+                LaunchedEffect(cargandoSesion) { if (!cargandoSesion) leerCatalogo() }
                 HomeScreen(
+                    catalogoDisponible = catalogoDisponible,
                     usuario = usuarioActual,
                     appState = appState,
                     locales = listaLocales,
@@ -310,11 +328,8 @@ fun Navigation() {
             composable("locales") {
                 val (userLat, userLon) = GeolocalizacionHelper.obtenerCoordenadasCiudad(appState.ubicacionActual)
                 val filtrados = listaLocales.filter { local ->
-                    val distReal = GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
-                    distReal <= appState.radioFiltro &&
-                            (appState.especialidadFiltro.isBlank() ||
-                             local.especialidad.contains(appState.especialidadFiltro, ignoreCase = true) ||
-                             appState.especialidadFiltro.contains(local.especialidad, ignoreCase = true))
+                    val km = GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
+                    Beneficios.incluir(km, appState.radioFiltro.toDouble(), local.especialidad, appState.especialidadFiltro)
                 }
 
                 LocalesScreen(
@@ -363,26 +378,12 @@ fun Navigation() {
                     usuarioActual = usuarioActual,
                     totalTickets = listaTickets.size,
                     onGuardarUsuario = { nuevoNombre, nuevoEmail, nuevoTelefono ->
-                        scope.launch(Dispatchers.IO) {
-                            try {
-                                val usuarioAGuardar = UsuarioEntity(
-                                    id = usuarioActual?.id ?: 0,
-                                    nombre = nuevoNombre,
-                                    email = nuevoEmail,
-                                    contrasena = usuarioActual?.contrasena ?: "",
-                                    telefono = nuevoTelefono,
-                                    ticketsActivos = listaTickets.size,
-                                    sesionActiva = true,
-                                    saldo = usuarioActual?.saldo ?: 50000,
-                                    esAdmin = usuarioActual?.esAdmin ?: false
-                                )
-                                db.usuarioDao().insertarUsuario(usuarioAGuardar)
-                                withContext(Dispatchers.Main) {
-                                    usuarioActual = usuarioAGuardar
-                                }
-                            } catch (e: Exception) {
-                                Log.e("Navigation", "Error al guardar usuario: ${e.message}")
+                        actualizarCuenta { activo ->
+                            val existente = db.usuarioDao().obtenerUsuarioPorEmail(nuevoEmail.trim())
+                            require(existente == null || existente.id == activo.id) {
+                                "El correo ya está registrado."
                             }
+                            activo.copy(nombre = nuevoNombre.trim(), email = nuevoEmail.trim(), telefono = nuevoTelefono.trim())
                         }
                     },
                     onCerrarSesion = {
@@ -412,18 +413,11 @@ fun Navigation() {
                         navController.navigate("admin")
                     },
                     onRecargarSaldo = { monto ->
-                        usuarioActual?.let { u ->
-                            val actualizado = u.copy(saldo = u.saldo + monto)
-                            scope.launch(Dispatchers.IO) {
-                                try {
-                                    db.usuarioDao().actualizarUsuario(actualizado)
-                                    withContext(Dispatchers.Main) {
-                                        usuarioActual = actualizado
-                                    }
-                                } catch (e: Exception) {
-                                    Log.e("Navigation", "Error al recargar saldo: ${e.message}")
-                                }
+                        actualizarCuenta { activo ->
+                            require(monto > 0 && monto <= Int.MAX_VALUE - activo.saldo) {
+                                "El monto de recarga no es válido."
                             }
+                            activo.copy(saldo = activo.saldo + monto)
                         }
                     },
                     onHomeClick = { volverAlHome() }
@@ -431,6 +425,13 @@ fun Navigation() {
             }
 
             composable("admin") {
+                if (usuarioActual?.esAdmin != true) {
+                    LaunchedEffect(cargandoSesion) {
+                        if (!cargandoSesion) navController.popBackStack()
+                    }
+                    return@composable
+                }
+                LaunchedEffect(Unit) { leerCatalogo() }
                 AdminScreen(
                     usuarioActual = usuarioActual,
                     locales = listaLocales,
@@ -452,31 +453,19 @@ fun Navigation() {
                             }
                         }
                     },
-                    onActualizarLocal = { localModificado ->
-                        scope.launch(Dispatchers.IO) {
-                            try {
-                                db.localDao().actualizarLocal(localModificado)
-                                val actualizados = db.localDao().obtenerTodos()
-                                withContext(Dispatchers.Main) {
-                                    listaLocales = actualizados
-                                }
-                            } catch (e: Exception) {
-                                Log.e("Navigation", "Error al actualizar local: ${e.message}")
-                            }
-                        }
+                    catalogoDisponible = catalogoDisponible,
+                    onRefrescar = { leerCatalogo() },
+                    onActualizarLocal = { clave, local ->
+                        com.example.cocinacapital.data.remote.Servicios.catalogo.actualizar("Bearer $clave", local.id, local)
+                        leerCatalogo()
                     },
-                    onCrearLocal = { nuevoLocal ->
-                        scope.launch(Dispatchers.IO) {
-                            try {
-                                db.localDao().insertar(nuevoLocal)
-                                val actualizados = db.localDao().obtenerTodos()
-                                withContext(Dispatchers.Main) {
-                                    listaLocales = actualizados
-                                }
-                            } catch (e: Exception) {
-                                Log.e("Navigation", "Error al crear local: ${e.message}")
-                            }
-                        }
+                    onCrearLocal = { clave, local ->
+                        com.example.cocinacapital.data.remote.Servicios.catalogo.crear("Bearer $clave", local)
+                        leerCatalogo()
+                    },
+                    onEliminarLocal = { clave, local ->
+                        com.example.cocinacapital.data.remote.Servicios.catalogo.eliminar("Bearer $clave", local.id)
+                        leerCatalogo()
                     }
                 )
             }

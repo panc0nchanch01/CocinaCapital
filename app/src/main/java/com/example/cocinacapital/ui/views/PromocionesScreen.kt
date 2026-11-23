@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,7 +32,7 @@ fun PromocionesScreen(
     usuarioActual: UsuarioEntity?,
     appState: AppState,
     onHomeClick: () -> Unit,
-    onComprarPromo: (LocalEntity) -> Unit
+    onComprarPromo: suspend (LocalEntity) -> Boolean
 ) {
     var localParaComprar by remember { mutableStateOf<LocalEntity?>(null) }
     var localRecientementeComprado by remember { mutableStateOf<LocalEntity?>(null) }
@@ -39,7 +40,9 @@ fun PromocionesScreen(
     var mostrarDialogoInsuficiente by remember { mutableStateOf(false) }
     var localCompradoNombre by remember { mutableStateOf("") }
 
-    val saldoActual = usuarioActual?.saldo ?: 50000
+    val scope = rememberCoroutineScope()
+    var comprando by remember { mutableStateOf(false) }
+    val saldoActual = usuarioActual?.saldo ?: 0
 
     // Obtener coordenadas actuales según la ubicación seleccionada (Viña del Mar, Valparaíso o Concón)
     val (userLat, userLon) = remember(appState.ubicacionActual) {
@@ -89,7 +92,7 @@ fun PromocionesScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Ahorro reflejado:", fontSize = 13.sp, color = Color.Gray)
-                                Text("$${local.valorConsumo - local.valorConTicket} (50% OFF)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
+                                Text("$${local.valorConsumo - local.valorConTicket}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
                             }
                         }
                     }
@@ -108,9 +111,15 @@ fun PromocionesScreen(
                         onClick = {
                             localRecientementeComprado = local
                             localCompradoNombre = local.nombre
-                            onComprarPromo(local)
-                            localParaComprar = null
-                            mostrarDialogoExito = true
+                            if (!comprando) {
+                                comprando = true
+                                scope.launch {
+                                    try {
+                                        mostrarDialogoExito = onComprarPromo(local)
+                                        localParaComprar = null
+                                    } finally { comprando = false }
+                                }
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
                     ) {

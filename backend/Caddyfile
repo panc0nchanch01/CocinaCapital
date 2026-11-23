@@ -1,0 +1,8 @@
+50-19-99-72.sslip.io {
+    tls {
+        issuer acme {
+            disable_http_challenge
+        }
+    }
+    reverse_proxy cocina-catalogo:8080
+}

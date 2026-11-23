@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,7 +32,7 @@ fun LocalesScreen(
     locales: List<LocalEntity>,
     usuarioActual: UsuarioEntity?,
     onHomeClick: () -> Unit,
-    onComprarTicket: (LocalEntity) -> Unit
+    onComprarTicket: suspend (LocalEntity) -> Boolean
 ) {
     var categoriaSeleccionada by remember { mutableStateOf("Todas") }
     var localParaComprar by remember { mutableStateOf<LocalEntity?>(null) }
@@ -41,15 +42,12 @@ fun LocalesScreen(
     var localCompradoNombre by remember { mutableStateOf("") }
 
     val categorias = listOf("Todas", "Italiana", "Carnes", "Asiática", "Saludable", "Mariscos", "Café", "Peruana", "Rápida")
-    val saldoActual = usuarioActual?.saldo ?: 50000
+    val scope = rememberCoroutineScope()
+    var comprando by remember { mutableStateOf(false) }
+    val saldoActual = usuarioActual?.saldo ?: 0
 
-    val localesFiltrados = if (categoriaSeleccionada == "Todas") {
-        locales
-    } else {
-        locales.filter {
-            it.especialidad.contains(categoriaSeleccionada, ignoreCase = true) ||
-            categoriaSeleccionada.contains(it.especialidad, ignoreCase = true)
-        }
+    val localesFiltrados = locales.filter {
+        com.example.cocinacapital.domain.Beneficios.especialidadCoincide(it.especialidad, categoriaSeleccionada)
     }
 
     if (localParaComprar != null) {
@@ -96,9 +94,15 @@ fun LocalesScreen(
                         onClick = {
                             localRecientementeComprado = local
                             localCompradoNombre = local.nombre
-                            onComprarTicket(local)
-                            localParaComprar = null
-                            mostrarDialogoExito = true
+                            if (!comprando) {
+                                comprando = true
+                                scope.launch {
+                                    try {
+                                        mostrarDialogoExito = onComprarTicket(local)
+                                        localParaComprar = null
+                                    } finally { comprando = false }
+                                }
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
                     ) {
