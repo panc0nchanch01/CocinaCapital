@@ -7,8 +7,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 class AppState {
-    var radioFiltro by mutableDoubleStateOf(5.0) // Radio por defecto en km (1 a 10 km)
-    var comunaFiltro by mutableStateOf("Todas") // Comuna: Todas, Concón, Viña del Mar, Valparaíso
+    companion object {
+        val Saver = androidx.compose.runtime.saveable.mapSaver(
+            save = { state: AppState -> mapOf(
+                "radio" to state.radioFiltro, "personas" to state.personasFiltro,
+                "especialidad" to state.especialidadFiltro, "ubicacion" to state.ubicacionActual,
+                "permisoSolicitado" to state.notificacionEnviada,
+                "comuna" to state.comunaFiltro, "lat" to state.userLat, "lon" to state.userLon
+            ) },
+            restore = { saved -> AppState().apply {
+                radioFiltro = saved.getValue("radio") as Double
+                personasFiltro = saved.getValue("personas") as Int
+                especialidadFiltro = saved.getValue("especialidad") as String
+                ubicacionActual = saved.getValue("ubicacion") as String
+                notificacionEnviada = saved.getValue("permisoSolicitado") as Boolean
+                comunaFiltro = saved["comuna"] as? String ?: "Todas"
+                userLat = saved["lat"] as? Double ?: userLat
+                userLon = saved["lon"] as? Double ?: userLon
+            } }
+        )
+    }
+
+    var radioFiltro by mutableDoubleStateOf(5.0)
+    var comunaFiltro by mutableStateOf("Todas")
     var personasFiltro by mutableIntStateOf(4)
     var especialidadFiltro by mutableStateOf("")
     var ubicacionActual by mutableStateOf("Viña del Mar, Centro")

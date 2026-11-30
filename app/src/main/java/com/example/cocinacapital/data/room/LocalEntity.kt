@@ -24,3 +24,9 @@ data class LocalEntity(
     val drawableResId: Int = 0,
     val comuna: String = "Viña del Mar"
 )
+
+internal fun comunaDesdeDireccion(direccion: String): String = when {
+    direccion.contains("Concón", true) || direccion.contains("Concon", true) -> "Concón"
+    direccion.contains("Valparaíso", true) || direccion.contains("Valparaiso", true) -> "Valparaíso"
+    else -> "Viña del Mar"
+}

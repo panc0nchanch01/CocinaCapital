@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -36,7 +37,7 @@ fun PromocionesScreen(
     usuarioActual: UsuarioEntity?,
     appState: AppState,
     onHomeClick: () -> Unit,
-    onComprarPromo: (LocalEntity) -> Unit
+    onComprarPromo: suspend (LocalEntity) -> Boolean
 ) {
     var localParaComprar by remember { mutableStateOf<LocalEntity?>(null) }
     var localRecientementeComprado by remember { mutableStateOf<LocalEntity?>(null) }
@@ -44,7 +45,9 @@ fun PromocionesScreen(
     var mostrarDialogoInsuficiente by remember { mutableStateOf(false) }
     var localCompradoNombre by remember { mutableStateOf("") }
 
-    val saldoActual = usuarioActual?.saldo ?: 50000
+    val scope = rememberCoroutineScope()
+    var comprando by remember { mutableStateOf(false) }
+    val saldoActual = usuarioActual?.saldo ?: 0
 
     val userLat = appState.userLat
     val userLon = appState.userLon
@@ -95,7 +98,7 @@ fun PromocionesScreen(
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Ahorro reflejado:", fontSize = 13.sp, color = Color.Gray)
                                 val ahorroPromo = (local.valorConsumo - local.valorConTicket).coerceAtLeast(0)
-                                Text("${FormatoUtils.formatearPrecioCLP(ahorroPromo)} (50% OFF)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
+                                Text(FormatoUtils.formatearPrecioCLP(ahorroPromo), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
                             }
                         }
                     }
@@ -114,9 +117,15 @@ fun PromocionesScreen(
                         onClick = {
                             localRecientementeComprado = local
                             localCompradoNombre = local.nombre
-                            onComprarPromo(local)
-                            localParaComprar = null
-                            mostrarDialogoExito = true
+                            if (!comprando) {
+                                comprando = true
+                                scope.launch {
+                                    try {
+                                        mostrarDialogoExito = onComprarPromo(local)
+                                        localParaComprar = null
+                                    } finally { comprando = false }
+                                }
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
                     ) {
