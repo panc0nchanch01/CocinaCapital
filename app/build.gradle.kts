@@ -100,11 +100,9 @@ dependencies {
     // Carga de imágenes asíncronas en Jetpack Compose
     implementation("io.coil-kt:coil-compose:2.6.0")
 
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
     // Testing
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.04.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")

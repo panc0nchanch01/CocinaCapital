@@ -13,24 +13,9 @@ interface CatalogoApi {
     @DELETE("api/locales/{id}") suspend fun eliminar(@Header("Authorization") auth: String, @Path("id") id: Int)
 }
 
-data class Receta(val strMeal: String?, val strArea: String?)
-data class Recetas(val meals: List<Receta>?)
-interface RecetasApi {
-    @GET("api/json/v1/1/random.php") suspend fun sugerir(): Recetas
-}
-
 object Servicios {
     private fun cliente(url: String) = Retrofit.Builder().baseUrl(url)
         .addConverterFactory(GsonConverterFactory.create()).build()
 
     val catalogo by lazy { cliente(BuildConfig.CATALOGO_URL).create(CatalogoApi::class.java) }
-    val recetas by lazy { cliente("https://www.themealdb.com/").create(RecetasApi::class.java) }
-}
-
-class CartaRepository(private val api: RecetasApi) {
-    suspend fun sugerencia(): String {
-        val receta = api.sugerir().meals.orEmpty().firstOrNull() ?: return "Sin recetas disponibles"
-        val nombre = receta.strMeal?.takeIf { it.isNotBlank() } ?: return "Sin recetas disponibles"
-        return listOfNotNull(nombre, receta.strArea?.takeIf { it.isNotBlank() }).joinToString(" · ")
-    }
 }

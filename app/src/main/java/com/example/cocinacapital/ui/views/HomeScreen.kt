@@ -198,7 +198,6 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 if (!catalogoDisponible) Text("Catálogo sin sincronizar")
-                RecetaDelDia()
 
                 // Galería de Imágenes Flotantes
                 Column(
