@@ -1,5 +1,5 @@
 [versions]
-agp = "8.8.0"
+agp = "8.13.2"
 ksp = "2.0.0-1.0.24"
 room = "2.6.0"
 datastorePreferencesVersion = "1.1.1"

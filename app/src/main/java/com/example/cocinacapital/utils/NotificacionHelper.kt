@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.cocinacapital.R
+import java.util.Locale
 
 object NotificacionHelper {
     const val CHANNEL_ID = "promociones_cocina_capital"
@@ -32,13 +33,20 @@ object NotificacionHelper {
     ) {
         crearCanalNotificacion(context)
 
+        val textoDistancia = if (distanciaKm < 0.1) {
+            "A menos de 100 m de tu ubicación"
+        } else {
+            val distFormateada = String.format(Locale.US, "%.1f", distanciaKm)
+            "A solo $distFormateada km de tu ubicación"
+        }
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("🔥 ¡Gran Oportunidad cerca de ti!")
-            .setContentText("Estás a solo ${distanciaKm} km de $localNombre. ¡Ahorras $$montoAhorro en tu ticket de consumo!")
+            .setContentText("$textoDistancia en $localNombre. ¡Ahorras $$montoAhorro!")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "📍 Estás a solo ${distanciaKm} km de '$localNombre'.\n" +
+                    "📍 $textoDistancia de '$localNombre'.\n" +
                             "🎁 ¡Atención! Tienen una promoción activa con un descuento de $$montoAhorro.\n" +
                             "¡Es una excelente oportunidad para canjear tu ticket ahora!"
                 )
@@ -64,14 +72,21 @@ object NotificacionHelper {
     ) {
         crearCanalNotificacion(context)
 
+        val textoDistancia = if (distanciaKm < 0.1) {
+            "A menos de 100 m de tu ubicación"
+        } else {
+            val distFormateada = String.format(Locale.US, "%.1f", distanciaKm)
+            "A solo $distFormateada km de tu ubicación"
+        }
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("📍 Oferta en $zona: ¡$localNombre!")
-            .setContentText("A solo ${distanciaKm} km en tu zona seleccionada. ¡Ahorras $$montoAhorro!")
+            .setContentTitle("📍 Oferta destacada en $zona: $localNombre")
+            .setContentText("$textoDistancia. ¡Ahorras $$montoAhorro!")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "🏙️ Zona seleccionada: $zona\n" +
-                            "🍽️ Local recomendado: '$localNombre' (a ${distanciaKm} km).\n" +
+                    "🏙️ Ubicación confirmada: $zona\n" +
+                            "🍽️ Local recomendado: '$localNombre' ($textoDistancia).\n" +
                             "🎁 Promoción destacada: ¡Ahorras $$montoAhorro en tu consumo!\n" +
                             "Toca para ver los detalles y canjear tu ticket."
                 )

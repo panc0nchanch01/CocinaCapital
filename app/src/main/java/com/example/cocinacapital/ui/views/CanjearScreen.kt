@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.cocinacapital.data.room.TicketEntity
 import com.example.cocinacapital.ui.theme.*
+import com.example.cocinacapital.utils.FormatoUtils
 import kotlinx.coroutines.delay
 
 @Composable
@@ -241,7 +242,7 @@ fun CanjearScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Consumo en local:", fontSize = 13.sp, color = Color.Gray)
-                            Text("$${ticket.montoConsumo}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
+                            Text(FormatoUtils.formatearPrecioCLP(ticket.montoConsumo), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
@@ -249,7 +250,7 @@ fun CanjearScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Monto prepagado (Ticket):", fontSize = 13.sp, color = Color.Gray)
-                            Text("$${ticket.montoTicket}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
+                            Text(FormatoUtils.formatearPrecioCLP(ticket.montoTicket), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
                         }
                     }
                 }

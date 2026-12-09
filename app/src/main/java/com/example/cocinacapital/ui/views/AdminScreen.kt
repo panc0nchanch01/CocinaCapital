@@ -1,6 +1,8 @@
 package com.example.cocinacapital.ui.views
 
 import android.widget.Toast
+import kotlinx.coroutines.launch
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,12 +39,44 @@ fun AdminScreen(
     locales: List<LocalEntity>,
     onHomeClick: () -> Unit,
     onCerrarSesion: () -> Unit,
-    onActualizarLocal: (LocalEntity) -> Unit,
-    onCrearLocal: (LocalEntity) -> Unit
+    catalogoDisponible: Boolean,
+    onRefrescar: suspend () -> Unit,
+    onActualizarLocal: suspend (String, LocalEntity) -> Unit,
+    onCrearLocal: suspend (String, LocalEntity) -> Unit,
+    onEliminarLocal: suspend (String, LocalEntity) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Administrar Locales, 1 = Crear Nuevo Local
     var localAEditar by remember { mutableStateOf<LocalEntity?>(null) }
     val context = LocalContext.current
+
+    var clave by remember { mutableStateOf("") }
+    var ocupado by remember { mutableStateOf(false) }
+    var eliminar by remember { mutableStateOf<LocalEntity?>(null) }
+    val scope = rememberCoroutineScope()
+    fun guardar(operacion: suspend () -> Unit) {
+        if (ocupado) return
+        if (clave.isBlank() || !catalogoDisponible) {
+            Toast.makeText(context, "Conecta el catálogo e ingresa la clave del servicio", Toast.LENGTH_LONG).show()
+            return
+        }
+        ocupado = true
+        scope.launch {
+            try {
+                operacion()
+                Toast.makeText(context, "Cambio guardado en el servidor", Toast.LENGTH_SHORT).show()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(context, "No se pudo confirmar el cambio. Actualiza el catálogo y revisa la clave.", Toast.LENGTH_LONG).show()
+            } finally { ocupado = false }
+        }
+    }
+
+    eliminar?.let { local ->
+        AlertDialog(onDismissRequest = { eliminar = null }, title = { Text("¿Eliminar ${local.nombre}?") },
+            confirmButton = { TextButton(onClick = { guardar { onEliminarLocal(clave, local); eliminar = null } }) { Text("Eliminar") } },
+            dismissButton = { TextButton(onClick = { eliminar = null }) { Text("Cancelar") } })
+    }
 
     // Formularo Crear Nuevo Local
     var nuevoNombre by remember { mutableStateOf("") }
@@ -89,6 +123,11 @@ fun AdminScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
+            OutlinedTextField(value = clave, onValueChange = { clave = it }, singleLine = true,
+                label = { Text("Clave del servicio de catálogo") }, visualTransformation = PasswordVisualTransformation())
+            TextButton(onClick = { scope.launch { onRefrescar() } }, enabled = !ocupado) {
+                Text(if (catalogoDisponible) "Actualizar catálogo" else "Sin conexión · Reintentar")
+            }
             // Header Administrador
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -182,6 +221,7 @@ fun AdminScreen(
                                     }
                                 }
 
+                                TextButton(onClick = { eliminar = local }) { Text("Eliminar local") }
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = Color(0xFFE2E8F0))
 
                                 Row(
@@ -311,14 +351,18 @@ fun AdminScreen(
 
                         Button(
                             onClick = {
-                                if (nuevoNombre.isNotBlank() && nuevaEspecialidad.isNotBlank() && nuevoValorConsumo.isNotBlank()) {
+                                val consumo = nuevoValorConsumo.toIntOrNull()
+                                val ticket = nuevoValorConTicket.toIntOrNull()
+                                if (nuevoNombre.isNotBlank() && nuevaEspecialidad.isNotBlank() &&
+                                    consumo != null && ticket != null && consumo > 0 && ticket in 1..consumo
+                                ) {
                                     val localCreado = LocalEntity(
                                         nombre = nuevoNombre.trim(),
                                         especialidad = nuevaEspecialidad.trim(),
                                         direccion = nuevaDireccion.ifBlank { "Viña del Mar" },
                                         distanciaKm = 1.5,
-                                        valorConsumo = nuevoValorConsumo.toIntOrNull() ?: 20000,
-                                        valorConTicket = nuevoValorConTicket.toIntOrNull() ?: 10000,
+                                        valorConsumo = consumo,
+                                        valorConTicket = ticket,
                                         calificacion = 4.8,
                                         resenas = 100,
                                         imagenUrl = nuevaImagenUrl,
@@ -329,19 +373,18 @@ fun AdminScreen(
                                         lon = nuevaLongitud.toDoubleOrNull() ?: -71.5518
                                     )
 
-                                    onCrearLocal(localCreado)
-                                    Toast.makeText(context, "🎉 ¡Local '${nuevoNombre}' creado exitosamente!", Toast.LENGTH_SHORT).show()
-
-                                    // Limpiar campos
-                                    nuevoNombre = ""
-                                    nuevaEspecialidad = ""
-                                    nuevaDireccion = ""
-                                    nuevoValorConsumo = ""
-                                    nuevoValorConTicket = ""
-                                    nuevoBeneficioExtra = ""
-                                    selectedTab = 0
+                                    guardar {
+                                        onCrearLocal(clave, localCreado)
+                                        nuevoNombre = ""
+                                        nuevaEspecialidad = ""
+                                        nuevaDireccion = ""
+                                        nuevoValorConsumo = ""
+                                        nuevoValorConTicket = ""
+                                        nuevoBeneficioExtra = ""
+                                        selectedTab = 0
+                                    }
                                 } else {
-                                    Toast.makeText(context, "Por favor completa el nombre, especialidad y precio.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Completa el nombre y la especialidad. El ticket debe costar entre $1 y el precio de consumo.", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             modifier = Modifier
@@ -422,17 +465,26 @@ fun AdminScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        val consumo = editValorConsumo.toIntOrNull()
+                        val ticket = editValorConTicket.toIntOrNull()
+                        if (editNombre.isBlank() || editEspecialidad.isBlank() || editDireccion.isBlank() ||
+                            consumo == null || ticket == null || consumo <= 0 || ticket !in 1..consumo
+                        ) {
+                            Toast.makeText(context, "Revisa los datos y precios del local.", Toast.LENGTH_LONG).show()
+                            return@Button
+                        }
                         val localModificado = target.copy(
                             nombre = editNombre,
                             especialidad = editEspecialidad,
                             direccion = editDireccion,
-                            valorConsumo = editValorConsumo.toIntOrNull() ?: target.valorConsumo,
-                            valorConTicket = editValorConTicket.toIntOrNull() ?: target.valorConTicket,
+                            valorConsumo = consumo,
+                            valorConTicket = ticket,
                             beneficioExtra = editBeneficioExtra
                         )
-                        onActualizarLocal(localModificado)
-                        localAEditar = null
-                        Toast.makeText(context, "Local actualizado correctamente.", Toast.LENGTH_SHORT).show()
+                        guardar {
+                            onActualizarLocal(clave, localModificado)
+                            localAEditar = null
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
                 ) {

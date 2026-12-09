@@ -8,13 +8,12 @@ import androidx.core.content.ContextCompat
 import com.example.cocinacapital.data.room.LocalEntity
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
-import kotlin.math.roundToInt
 
 object GeolocalizacionHelper {
 
-    // Coordenadas predeterminadas por ciudad
-    const val VINA_LAT = -33.0245
-    const val VINA_LON = -71.5518
+    // Coordenadas predeterminadas por defecto (Viña del Mar respaldo: -33.0153, -71.5500)
+    const val VINA_LAT = -33.0153
+    const val VINA_LON = -71.5500
     const val VALPO_LAT = -33.0472
     const val VALPO_LON = -71.6127
     const val CONCON_LAT = -32.9248
@@ -48,7 +47,8 @@ object GeolocalizacionHelper {
         onError: (String) -> Unit
     ) {
         if (!tienePermisosUbicacion(context)) {
-            onError("Se requieren permisos de ubicación para utilizar el GPS.")
+            // Si el emulador/dispositivo no tiene permisos o GPS inactivo, respaldo por defecto Viña del Mar: -33.0153, -71.5500
+            onExito(VINA_LAT, VINA_LON, "Viña del Mar, Centro")
             return
         }
 
@@ -65,6 +65,7 @@ object GeolocalizacionHelper {
                             "GPS Detectado (${location.latitude.roundTo(4)}, ${location.longitude.roundTo(4)})"
                         )
                     } else {
+                        // Respaldo si no hay ubicación disponible en emulador
                         onExito(VINA_LAT, VINA_LON, "Viña del Mar, Centro")
                     }
                 }
@@ -72,7 +73,7 @@ object GeolocalizacionHelper {
                     onExito(VINA_LAT, VINA_LON, "Viña del Mar, Centro")
                 }
         } catch (e: SecurityException) {
-            onError("Error de seguridad al acceder a la ubicación: ${e.localizedMessage}")
+            onExito(VINA_LAT, VINA_LON, "Viña del Mar, Centro")
         }
     }
 
@@ -83,8 +84,7 @@ object GeolocalizacionHelper {
         val resultados = FloatArray(1)
         Location.distanceBetween(lat1, lon1, lat2, lon2, resultados)
         val metros = resultados[0]
-        val km = metros / 1000.0
-        return (km * 10).roundToInt() / 10.0
+        return metros / 1000.0
     }
 
     fun evaluarPromocionMasCercanaYNotificar(
@@ -92,17 +92,21 @@ object GeolocalizacionHelper {
         locales: List<LocalEntity>,
         userLat: Double = VINA_LAT,
         userLon: Double = VINA_LON,
-        nombreCiudad: String = "Viña del Mar"
+        nombreCiudad: String = "Viña del Mar",
+        radioMaxKm: Double = 10.0
     ): LocalEntity? {
         if (locales.isEmpty()) return null
 
-        // Calcular matemáticamente la distancia real de cada local a las coordenadas actuales (userLat, userLon)
-        // ignorando cualquier dato estático previo.
-        val localMasCercano = locales.minByOrNull { local ->
-            calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
-        } ?: return null
+        // Calcular la distancia real a cada local y filtrar los que estén dentro del radio activo
+        val localesConDistancia = locales.map { local ->
+            val dist = calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
+            Pair(local, dist)
+        }.filter { it.second <= radioMaxKm }
 
-        val distanciaRealCalculada = calcularDistanciaEnKm(userLat, userLon, localMasCercano.lat, localMasCercano.lon)
+        if (localesConDistancia.isEmpty()) return null
+
+        // Obtener la promoción más cercana dentro del radio activo
+        val (localMasCercano, distanciaRealCalculada) = localesConDistancia.minByOrNull { it.second } ?: return null
         val ahorro = localMasCercano.valorConsumo - localMasCercano.valorConTicket
 
         // Enviar notificación a la barra de tareas con la distancia real calculada y la zona seleccionada

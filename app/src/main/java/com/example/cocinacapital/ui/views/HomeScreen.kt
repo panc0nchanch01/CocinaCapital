@@ -24,19 +24,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.cocinacapital.data.AppState
 import com.example.cocinacapital.data.room.LocalEntity
 import com.example.cocinacapital.data.room.UsuarioEntity
+import com.example.cocinacapital.ui.components.LocationBottomSheet
 import com.example.cocinacapital.ui.theme.*
 import com.example.cocinacapital.utils.GeolocalizacionHelper
 
 @Composable
 fun HomeScreen(
     usuario: UsuarioEntity?,
+    catalogoDisponible: Boolean,
     appState: AppState,
     locales: List<LocalEntity> = emptyList(),
     onNavigateToFiltro: () -> Unit,
@@ -58,6 +59,8 @@ fun HomeScreen(
                 context = context,
                 onExito = { lat, lon, desc ->
                     appState.ubicacionActual = desc
+                    appState.userLat = lat
+                    appState.userLon = lon
                     GeolocalizacionHelper.evaluarPromocionMasCercanaYNotificar(
                         context = context,
                         locales = locales,
@@ -95,20 +98,22 @@ fun HomeScreen(
     )
 
     if (showLocationDialog) {
-        LocationDialog(
-            currentLocation = appState.ubicacionActual,
+        LocationBottomSheet(
+            appState = appState,
+            locales = locales,
             onDismiss = { showLocationDialog = false },
-            onConfirm = { nuevaUbicacion ->
-                appState.ubicacionActual = nuevaUbicacion
+            onConfirmLocation = { newLat, newLon, newNombre ->
+                appState.userLat = newLat
+                appState.userLon = newLon
+                appState.ubicacionActual = newNombre
                 showLocationDialog = false
 
-                val (lat, lon) = GeolocalizacionHelper.obtenerCoordenadasCiudad(nuevaUbicacion)
                 GeolocalizacionHelper.evaluarPromocionMasCercanaYNotificar(
                     context = context,
                     locales = locales,
-                    userLat = lat,
-                    userLon = lon,
-                    nombreCiudad = nuevaUbicacion
+                    userLat = newLat,
+                    userLon = newLon,
+                    nombreCiudad = newNombre
                 )
             }
         )
@@ -192,6 +197,8 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
+                if (!catalogoDisponible) Text("Catálogo sin sincronizar")
+
                 // Galería de Imágenes Flotantes
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -271,62 +278,7 @@ fun HomeScreen(
     }
 }
 
-@Composable
-private fun LocationDialog(
-    currentLocation: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
-) {
-    var locationText by remember { mutableStateOf(currentLocation) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Geolocalizador / Ubicación", fontWeight = FontWeight.Bold, color = AzulOscuro) },
-        text = {
-            Column {
-                Text("Modifica tu ubicación actual para buscar locales cercanos:", fontSize = 13.sp, color = Color.Gray)
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = locationText,
-                    onValueChange = { locationText = it },
-                    label = { Text("Ciudad / Dirección / Sector") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Accesos rápidos:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AzulPrimario)
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    OutlinedButton(onClick = { locationText = "Viña del Mar, Centro" }, modifier = Modifier.weight(1f)) {
-                        Text("Viña del Mar", fontSize = 10.sp)
-                    }
-                    OutlinedButton(onClick = { locationText = "Valparaíso" }, modifier = Modifier.weight(1f)) {
-                        Text("Valparaíso", fontSize = 10.sp)
-                    }
-                    OutlinedButton(onClick = { locationText = "Concón" }, modifier = Modifier.weight(1f)) {
-                        Text("Concón", fontSize = 10.sp)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { if (locationText.isNotBlank()) onConfirm(locationText) },
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
-            ) {
-                Text("Aplicar Ubicación")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
-        }
-    )
-}
 
 @Composable
 private fun CircularDishImage(

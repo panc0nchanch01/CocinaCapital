@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.cocinacapital.data.room.LocalEntity
 import com.example.cocinacapital.ui.theme.*
+import com.example.cocinacapital.utils.FormatoUtils
 import kotlinx.coroutines.delay
 
 @Composable
@@ -175,7 +176,7 @@ fun CompraExitosaDialog(
                         ) {
                             Column {
                                 Text("Monto Pagado", fontSize = 11.sp, color = Color.Gray)
-                                Text("$${local?.valorConTicket ?: 0}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
+                                Text(FormatoUtils.formatearPrecioCLP(local?.valorConTicket ?: 0), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically) {

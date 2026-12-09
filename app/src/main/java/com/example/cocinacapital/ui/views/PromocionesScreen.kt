@@ -3,25 +3,31 @@ package com.example.cocinacapital.ui.views
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.cocinacapital.data.AppState
+import com.example.cocinacapital.data.mapper.CuponMapper
 import com.example.cocinacapital.data.room.LocalEntity
 import com.example.cocinacapital.data.room.UsuarioEntity
 import com.example.cocinacapital.ui.theme.*
+import com.example.cocinacapital.utils.FormatoUtils
 import com.example.cocinacapital.utils.GeolocalizacionHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,7 +37,7 @@ fun PromocionesScreen(
     usuarioActual: UsuarioEntity?,
     appState: AppState,
     onHomeClick: () -> Unit,
-    onComprarPromo: (LocalEntity) -> Unit
+    onComprarPromo: suspend (LocalEntity) -> Boolean
 ) {
     var localParaComprar by remember { mutableStateOf<LocalEntity?>(null) }
     var localRecientementeComprado by remember { mutableStateOf<LocalEntity?>(null) }
@@ -39,24 +45,26 @@ fun PromocionesScreen(
     var mostrarDialogoInsuficiente by remember { mutableStateOf(false) }
     var localCompradoNombre by remember { mutableStateOf("") }
 
-    val saldoActual = usuarioActual?.saldo ?: 50000
+    val scope = rememberCoroutineScope()
+    var comprando by remember { mutableStateOf(false) }
+    val saldoActual = usuarioActual?.saldo ?: 0
 
-    // Obtener coordenadas actuales según la ubicación seleccionada (Viña del Mar, Valparaíso o Concón)
-    val (userLat, userLon) = remember(appState.ubicacionActual) {
-        GeolocalizacionHelper.obtenerCoordenadasCiudad(appState.ubicacionActual)
-    }
+    val userLat = appState.userLat
+    val userLon = appState.userLon
 
-    // Ordenar locales por cercanía real calculada matemáticamente
+    // Ordenar locales por cercanía real calculada desde las coordenadas del usuario
     val localesOrdenadosPorCercania = remember(locales, userLat, userLon) {
-        locales.sortedBy { local ->
-            GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
-        }
+        locales.map { local ->
+            val dist = GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
+            local.copy(distanciaKm = dist)
+        }.sortedBy { it.distanciaKm }
     }
 
     if (localParaComprar != null) {
         val local = localParaComprar!!
         val tieneSaldo = saldoActual >= local.valorConTicket
-        val distanciaReal = GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
+        val distReal = local.distanciaKm
+        val distTextoDialog = if (distReal < 0.1) "A menos de 100 m" else "${String.format(java.util.Locale.US, "%.1f", distReal)} km"
 
         AlertDialog(
             onDismissRequest = { localParaComprar = null },
@@ -74,22 +82,23 @@ fun PromocionesScreen(
                         Column(modifier = Modifier.padding(12.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Distancia a tu ubicación:", fontSize = 13.sp, color = Color.Gray)
-                                Text("$distanciaReal km (${appState.ubicacionActual})", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AzulPrimario)
+                                Text("$distTextoDialog (${appState.ubicacionActual})", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AzulPrimario)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Tu Saldo Virtual:", fontSize = 13.sp, color = Color.Gray)
-                                Text("$$saldoActual", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
+                                Text(FormatoUtils.formatearPrecioCLP(saldoActual), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AzulOscuro)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Costo de la Promo:", fontSize = 13.sp, color = Color.Gray)
-                                Text("$${local.valorConTicket}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
+                                Text(FormatoUtils.formatearPrecioCLP(local.valorConTicket), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Ahorro reflejado:", fontSize = 13.sp, color = Color.Gray)
-                                Text("$${local.valorConsumo - local.valorConTicket} (50% OFF)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
+                                val ahorroPromo = (local.valorConsumo - local.valorConTicket).coerceAtLeast(0)
+                                Text(FormatoUtils.formatearPrecioCLP(ahorroPromo), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeDescuento)
                             }
                         }
                     }
@@ -108,9 +117,15 @@ fun PromocionesScreen(
                         onClick = {
                             localRecientementeComprado = local
                             localCompradoNombre = local.nombre
-                            onComprarPromo(local)
-                            localParaComprar = null
-                            mostrarDialogoExito = true
+                            if (!comprando) {
+                                comprando = true
+                                scope.launch {
+                                    try {
+                                        mostrarDialogoExito = onComprarPromo(local)
+                                        localParaComprar = null
+                                    } finally { comprando = false }
+                                }
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
                     ) {
@@ -202,9 +217,9 @@ fun PromocionesScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(localesOrdenadosPorCercania.take(5)) { local ->
-                    // Calcular distancia real matemáticamente desde la ubicación actual
-                    val distanciaReal = GeolocalizacionHelper.calcularDistanciaEnKm(userLat, userLon, local.lat, local.lon)
+                itemsIndexed(localesOrdenadosPorCercania.take(5)) { index, local ->
+                    val distReal = local.distanciaKm
+                    val distTextoCard = FormatoUtils.formatearDistancia(distReal)
 
                     Card(
                         shape = RoundedCornerShape(20.dp),
@@ -213,18 +228,35 @@ fun PromocionesScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
-                            Box(modifier = Modifier.fillMaxWidth().height(150.dp)) {
+                            Box(modifier = Modifier.fillMaxWidth().height(155.dp)) {
+                                // Carga de fotografías reales de comida usando Coil (AsyncImage) rotadas con seed (índice / id)
+                                val seedVal = if (local.id != 0) local.id else index
+                                val fotoUrl = local.imagenUrl.ifBlank {
+                                    CuponMapper.obtenerUrlFotoComida(local.especialidad, local.nombre, seedVal)
+                                }
+
                                 AsyncImage(
-                                    model = local.imagenUrl.ifBlank { "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80" },
+                                    model = fotoUrl,
                                     contentDescription = local.nombre,
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
                                 )
+
+                                // Gradiente oscuro suave inferior para resaltar título y distancia con nitidez
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.4f))
+                                        .background(
+                                            Brush.verticalGradient(
+                                                colors = listOf(
+                                                    Color.Transparent,
+                                                    Color.Black.copy(alpha = 0.82f)
+                                                ),
+                                                startY = 30f
+                                            )
+                                        )
                                 )
+
                                 Surface(
                                     color = VerdeDescuento,
                                     shape = RoundedCornerShape(8.dp),
@@ -233,8 +265,22 @@ fun PromocionesScreen(
                                     Text("50% OFF", color = BlancoPuro, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                 }
                                 Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                                    Text(local.nombre, color = BlancoPuro, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    Text("📍 ${local.direccion} · a $distanciaReal km", color = BlancoPuro.copy(alpha = 0.95f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        local.nombre,
+                                        color = BlancoPuro,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        "📍 ${FormatoUtils.formatearDireccionLimpia(local.direccion, local.comuna)} · $distTextoCard",
+                                        color = BlancoPuro.copy(alpha = 0.95f),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
 
@@ -252,7 +298,7 @@ fun PromocionesScreen(
                                 ) {
                                     Column {
                                         Text("Precio Promocional", fontSize = 11.sp, color = Color.Gray)
-                                        Text("$${local.valorConTicket}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = AzulOscuro)
+                                        Text(FormatoUtils.formatearPrecioCLP(local.valorConTicket), fontSize = 18.sp, fontWeight = FontWeight.Black, color = AzulOscuro)
                                     }
 
                                     Button(

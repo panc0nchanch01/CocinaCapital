@@ -20,5 +20,13 @@ data class LocalEntity(
     val beneficioExtra: String = "Torta de regalo o postre de cortesía incluido",
     val horaValidaCanje: String = "12:00 - 20:00 hrs",
     val lat: Double = -33.0245,
-    val lon: Double = -71.5518
+    val lon: Double = -71.5518,
+    val drawableResId: Int = 0,
+    val comuna: String = "Viña del Mar"
 )
+
+internal fun comunaDesdeDireccion(direccion: String): String = when {
+    direccion.contains("Concón", true) || direccion.contains("Concon", true) -> "Concón"
+    direccion.contains("Valparaíso", true) || direccion.contains("Valparaiso", true) -> "Valparaíso"
+    else -> "Viña del Mar"
+}
