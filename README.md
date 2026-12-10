@@ -94,5 +94,5 @@ Verificamos la APK de esta entrega con `apksigner`: tiene firma v2 y un firmante
 </details>
 
 <a href="entrega/Video%20Cocina%20Capital%20y%20funciones.mp4">
-  <img src="entrega/inicio-horizontal.png" alt="Ver video demostración: Cocina Capital y funciones" width="600">
+  <img src="entrega/inicio-horizontal.png" alt="Ver video demostración: Cocina Capital y funciones" width="300">
 </a>
