@@ -93,6 +93,6 @@ Verificamos la APK de esta entrega con `apksigner`: tiene firma v2 y un firmante
 
 </details>
 
-## Video demostración del video 
+## Video de demostración del APK
 
 https://github.com/user-attachments/assets/72126f5d-7e74-482d-8f01-9173be8db952
