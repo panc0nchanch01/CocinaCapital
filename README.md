@@ -2,7 +2,7 @@
 
 **Examen Transversal de Desarrollo Móvil · DSY1105**
 
-**Integrantes:** Erik Carrasco, Juan Pablo Campos, Karen Gajardo y Pablo Retamal.
+**Integrantes:** Juan Pablo Campos, Erik Carrasco, Karen Gajardo y Pablo Retamal.
 
 [Descargar la APK final firmada para Android](https://github.com/panc0nchanch01/CocinaCapital/raw/refs/heads/main/entrega/CocinaCapital-AWS-mapas.apk)
 
