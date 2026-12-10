@@ -92,3 +92,6 @@ mvn -f backend/pom.xml verify
 Verificamos la APK de esta entrega con `apksigner`: tiene firma v2 y un firmante. Su SHA-256 es `99478a4d6f2636ceaf98c090ce2adcaef3558bb27a116c779a625ecccf025168`.
 
 </details>
+
+
+[![Ver video demostración](entrega/inicio-horizontal.png)](entrega/Video%20Cocina%20Capital%20y%20funciones.mp4)
