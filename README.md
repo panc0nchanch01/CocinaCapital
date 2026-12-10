@@ -6,9 +6,9 @@
 
 [Descargar la APK final firmada para Android](https://github.com/panc0nchanch01/CocinaCapital/raw/refs/heads/main/entrega/CocinaCapital-AWS-mapas.apk)
 
-## El caso que elegimos
+## El caso que se nos fue asignado
 
-Pensamos en alguien que sale a comer en Viña del Mar y quiere aprovechar una promoción. Antes de elegir necesita responder tres preguntas: ¿qué ofrece el local?, ¿cuánto cuesta? y ¿dónde queda? Hicimos Cocina Capital para que pueda comparar los beneficios, ubicar el local en el mapa y guardar el comprobante de su compra en el mismo teléfono.
+Pensamos en alguien que sale a comer en Con Con y quiere aprovechar una promoción. Antes de elegir necesita responder tres preguntas: ¿qué ofrece el local?, ¿cuánto cuesta? y ¿dónde queda? Hicimos Cocina Capital para que pueda comparar los beneficios, ubicar el local en el mapa y guardar el comprobante de su compra en el mismo teléfono.
 
 ## Cómo lo resolvimos
 
